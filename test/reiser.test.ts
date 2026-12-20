@@ -144,6 +144,24 @@ describe('tolkReiser', () => {
     expect(først).toMatchObject({ bytter: 1, forsinkelseMin: 4, innstilt: true, avvik: ['Signalfeil'], fra: 'Hamar skysstasjon', til: 'Brumunddal sentrum' });
     expect(sist.bytter).toBe(0);
   });
+  it('tar med etappene til kartet: stopp, linje og en ID som holder seg når listen oppdateres', () => {
+    const turer = [
+      {
+        legs: [
+          { ...gå(HAMAR, HAMAR), mode: 'foot' },
+          etappe(HAMAR, OTTESTAD, 'B21', kl8(10), kl8(15), { serviceJourney: { id: 'SJ:1' }, pointsOnLink: { points: '_p~iF~ps|U_ulLnnqC' } }),
+          etappe(OTTESTAD, BRUMUNDDAL, 'R10', kl8(20), kl8(35), { serviceJourney: { id: 'SJ:2' }, pointsOnLink: null }),
+        ],
+      },
+    ];
+    const [r] = tolkReiser(turer, utvalg).reiser;
+    expect(r.id).toBe('SJ:1+SJ:2');
+    expect(r.etapper).toHaveLength(2); // gange tas ikke med
+    expect(r.etapper[0]).toMatchObject({ kode: 'B21', type: 'bus', fra: { navn: 'Hamar skysstasjon', punkt: [11.080487, 60.791352] }, til: { navn: 'Ottestad' } });
+    expect(r.etapper[0].linje).toEqual([[-120.2, 38.5], [-120.95, 40.7]]);
+    // Uten linje fra Entur: rett strek mellom stoppene.
+    expect(r.etapper[1].linje).toEqual([[11.135, 60.758], [10.941568, 60.883048]]);
+  });
 });
 
 describe('tipsTekst', () => {

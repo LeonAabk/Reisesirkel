@@ -1,13 +1,24 @@
 import { graphql, type Henter } from './entur';
 import type { LngLat } from './omrade';
 import { avstand, gangMinutter, type Sirkel } from './sirkel';
+import { dekodLinje } from './rute';
 
 export interface Linje {
   kode: string; // f.eks. B23, R10
   type: string; // bus, rail, water ...
 }
 
+/** Én buss- eller togetappe, til tegning på kartet. */
+export interface Etappe {
+  kode: string;
+  type: string;
+  fra: { navn: string; punkt: LngLat };
+  til: { navn: string; punkt: LngLat };
+  linje: LngLat[]; // veien bussen/toget kjører
+}
+
 export interface Reise {
+  id: string; // samme reise får samme ID når listen oppdateres
   avgang: Date; // når første buss/tog går (sanntid)
   planlagtAvgang: Date;
   ankomst: Date; // når man er fremme ved holdeplassen i Til-sirkelen
@@ -19,6 +30,7 @@ export interface Reise {
   innstilt: boolean;
   sanntid: boolean;
   avvik: string[];
+  etapper: Etappe[];
 }
 
 interface EnturSted {
@@ -55,6 +67,8 @@ interface EnturEtappe {
   line: { publicCode: string | null; transportMode: string } | null;
   fromEstimatedCall: { cancellation: boolean } | null;
   situations: Array<{ summary: Array<{ value: string; language: string }> }>;
+  serviceJourney?: { id: string } | null;
+  pointsOnLink?: { points: string } | null;
 }
 
 export interface EnturTur {
@@ -76,6 +90,8 @@ export const REISE_SPØRRING = `query ($fra: Location!, $til: Location!, $antall
         fromPlace { latitude longitude name quay { stopPlace { id parent { id } } } }
         toPlace { latitude longitude name quay { stopPlace { id parent { id } } } }
         line { publicCode transportMode }
+        serviceJourney { id }
+        pointsOnLink { points }
         fromEstimatedCall { cancellation }
         situations { summary { value language } }
       }
@@ -112,6 +128,20 @@ function meterUtenfor(s: Sirkel, p: EnturSted) {
 
 function norskTekst(sit: EnturEtappe['situations'][number]): string | undefined {
   return (sit.summary.find((t) => t.language === 'no' || t.language === 'nob') ?? sit.summary[0])?.value;
+}
+
+const punkt = (p: EnturSted): LngLat => [p.longitude, p.latitude];
+
+function tilEtappe(l: EnturEtappe): Etappe {
+  const linje = l.pointsOnLink?.points ? dekodLinje(l.pointsOnLink.points) : [];
+  return {
+    kode: l.line!.publicCode || '',
+    type: l.line!.transportMode || l.mode,
+    fra: { navn: l.fromPlace.name, punkt: punkt(l.fromPlace) },
+    til: { navn: l.toPlace.name, punkt: punkt(l.toPlace) },
+    // Mangler linjen fra Entur, tegner vi en rett strek mellom stoppene.
+    linje: linje.length >= 2 ? linje : [punkt(l.fromPlace), punkt(l.toPlace)],
+  };
 }
 
 /**
@@ -157,6 +187,8 @@ export function tolkReiser(turer: EnturTur[], u: Utvalg): { reiser: Reise[]; ute
       innstilt: kjøring.some((l) => l.fromEstimatedCall?.cancellation),
       sanntid: første.realtime,
       avvik,
+      id: kjøring.map((l) => l.serviceJourney?.id ?? `${l.line!.publicCode}@${l.aimedStartTime}`).join('+'),
+      etapper: kjøring.map(tilEtappe),
     });
   }
   reiser.sort((x, y) => x.ankomst.getTime() - y.ankomst.getTime() || x.avgang.getTime() - y.avgang.getTime());

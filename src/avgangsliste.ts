@@ -16,6 +16,8 @@ function tekst(tag: string, klasse: string, innhold: string) {
   return el;
 }
 
+export type Velger = (r: Reise | null) => void;
+
 export type Status =
   | { type: 'laster' }
   | { type: 'mangler-stopp'; hvilke: string }
@@ -28,6 +30,8 @@ export class Avgangsliste {
   private hode: HTMLElement;
   private liste: HTMLOListElement;
   private tips: HTMLElement;
+  private valgt: string | null = null;
+  private velgere: Velger[] = [];
 
   constructor(private rot: HTMLElement) {
     this.hode = document.createElement('div');
@@ -41,7 +45,26 @@ export class Avgangsliste {
 
   vis(status: Status) {
     this.status = status;
+    // Den valgte reisen er borte (gått, eller sirklene er flyttet): ta bort ruten.
+    if (this.valgt && !(status.type === 'reiser' && status.reiser.some((r) => r.id === this.valgt))) {
+      if (status.type !== 'laster') this.velg(null);
+    }
     this.tegn();
+  }
+
+  /** Kalles når en avgang velges eller velges bort (null). */
+  vedValg(f: Velger) {
+    this.velgere.push(f);
+  }
+
+  velg(r: Reise | null) {
+    const id = r?.id ?? null;
+    if (id === this.valgt) return;
+    this.valgt = id;
+    for (const k of this.liste.querySelectorAll<HTMLButtonElement>('.avgang')) {
+      k.setAttribute('aria-pressed', String(k.dataset.id === id));
+    }
+    for (const f of this.velgere) f(r);
   }
 
   /** Tegner på nytt så «om N min» holder seg riktig. */
@@ -82,9 +105,15 @@ export class Avgangsliste {
 
   private rad(r: Reise, nå: Date) {
     const li = document.createElement('li');
-    li.className = 'avgang' + (r.innstilt ? ' innstilt' : '');
+    const knapp = document.createElement('button');
+    knapp.type = 'button';
+    knapp.className = 'avgang' + (r.innstilt ? ' innstilt' : '');
+    knapp.dataset.id = r.id;
+    knapp.setAttribute('aria-pressed', String(r.id === this.valgt));
+    knapp.addEventListener('click', () => this.velg(this.valgt === r.id ? null : r));
+    li.append(knapp);
 
-    const tid = document.createElement('div');
+    const tid = document.createElement('span');
     tid.className = 'tid';
     const hovedtid = r.innstilt ? kl(r.planlagtAvgang) : når(r.avgang, nå);
     tid.append(tekst('span', 'når', hovedtid));
@@ -93,7 +122,7 @@ export class Avgangsliste {
     const undertekst = avvikTid || (hovedtid.startsWith('kl.') ? '' : kl(r.avgang));
     if (undertekst) tid.append(tekst('span', 'klokke' + (avvikTid ? ' avvik' : ''), undertekst));
 
-    const linjer = document.createElement('div');
+    const linjer = document.createElement('span');
     linjer.className = 'linjer';
     r.linjer.forEach((l, i) => {
       if (i > 0) linjer.append(ikon(ArrowRight, 'pil'));
@@ -103,23 +132,23 @@ export class Avgangsliste {
       linjer.append(merke);
     });
 
-    const vei = tekst('div', 'vei', `${r.fra} → ${r.til}`);
+    const vei = tekst('span', 'vei', `${r.fra} → ${r.til}`);
 
-    const meta = document.createElement('div');
+    const meta = document.createElement('span');
     meta.className = 'meta';
     meta.append(tekst('span', 'varighet', varighet(r.avgang, r.ankomst)));
     if (r.bytter) meta.append(tekst('span', 'bytte', r.bytter === 1 ? '1 bytte' : `${r.bytter} bytter`));
 
-    li.append(tid, linjer, meta, vei);
+    knapp.append(tid, linjer, meta, vei);
 
     if (r.avvik.length) {
-      const avvik = document.createElement('p');
+      const avvik = document.createElement('span');
       avvik.className = 'avviksmelding';
       avvik.append(ikon(TriangleAlert), document.createTextNode(r.avvik.join(' ')));
-      li.append(avvik);
+      knapp.append(avvik);
     }
 
-    li.setAttribute(
+    knapp.setAttribute(
       'aria-label',
       [
         r.linjer.map((l) => l.kode).join(' og så '),
@@ -128,6 +157,7 @@ export class Avgangsliste {
         `fra ${r.fra} til ${r.til}`,
         varighet(r.avgang, r.ankomst),
         r.bytter ? `${r.bytter} bytte` : 'direkte',
+        'vis på kartet',
       ]
         .filter(Boolean)
         .join(', '),

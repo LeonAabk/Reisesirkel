@@ -16,6 +16,8 @@ import { hentSisteSirkler, lagreSisteSirkler } from './lagring';
 import { Reiselinje } from './reiselinje';
 import { ramme, snudd, tilPosisjon } from './sirkel';
 import { Kartknapper } from './kartknapper';
+import { Rutelag } from './rutelag';
+import { ruteRamme, samletRamme } from './rute';
 import { Ark, arkHøyder } from './ark';
 
 maplibregl.setWorkerUrl(arbeiderUrl);
@@ -73,12 +75,13 @@ const sirkler = new Sirkler(
   () => mørkModus.matches,
 );
 
-/** Zoomer kartet så begge sirklene synes. */
-function visBeggeSirkler(animert: boolean) {
+/** Zoomer kartet så begge sirklene synes, og eventuelt også en rute. */
+function visBeggeSirkler(animert: boolean, rute?: Parameters<typeof samletRamme>[0]) {
+  const sirkelramme = ramme([sirkler.hent('A'), sirkler.hent('B')]);
   // Ekstra plass øverst til raden med lagrede reiser, nederst til teksten under
   // sirkelen og på sidene så teksten (ca. 220 px bred) ikke kuttes.
   const smal = window.innerWidth < 500;
-  kart.fitBounds(ramme([sirkler.hent('A'), sirkler.hent('B')]), {
+  kart.fitBounds(rute ? samletRamme(sirkelramme, rute) : sirkelramme, {
     padding: { top: 90, bottom: 60, left: smal ? 100 : 130, right: smal ? 100 : 130 },
     maxZoom: 15,
     duration: animert ? 600 : 0,
@@ -175,7 +178,19 @@ sirkler.vedBrukerflytt(skjulHjelp);
 
 const panel = document.getElementById('avganger')!;
 const avgangsliste = new Avgangsliste(document.getElementById('avganger-innhold')!);
-new Ark(panel);
+const ark = new Ark(panel);
+const rutelag = new Rutelag(kart, () => mørkModus.matches);
+
+// Trykk på en avgang: vis ruten og zoom til den. Listen legger seg ned så kartet synes.
+avgangsliste.vedValg((r) => {
+  if (!r) {
+    rutelag.skjul();
+    return;
+  }
+  rutelag.vis(r);
+  ark.sett('liten');
+  visBeggeSirkler(true, ruteRamme(r));
+});
 const OPPDATER_HVERT = 30_000;
 let holdeplasser: Holdeplass[] | null = null;
 let forespørsel = 0;
@@ -212,6 +227,7 @@ async function oppdaterAvganger() {
 
 // Når sirklene flyttes, venter vi til man har sluppet før vi spør Entur.
 sirkler.vedEndring(() => {
+  avgangsliste.velg(null);
   sisteReiser = null;
   window.clearTimeout(ventetid);
   ventetid = window.setTimeout(oppdaterAvganger, 600);

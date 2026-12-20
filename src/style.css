@@ -93,6 +93,19 @@ body {
   white-space: nowrap;
 }
 
+.rute-lapp {
+  z-index: 2; /* over sirkelmerkene */
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #1c1917;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none; /* man kan fortsatt dra sirkelen under */
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
 .sirkel-midt .gang {
   font-weight: 500;
 }
@@ -466,11 +479,45 @@ body {
     'avvik avvik avvik';
   column-gap: 10px;
   row-gap: 2px;
-  padding: 10px 0;
+  box-sizing: border-box;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Raden man har trykket på, og som vises på kartet. */
+@media (hover: hover) and (prefers-color-scheme: dark) {
+  .avgang:hover {
+    background: #231f1d;
+  }
+}
+
+.avgang[aria-pressed='true'] {
+  background: #ecebe9;
+  box-shadow: inset 3px 0 0 #1c1917;
+}
+
+@media (hover: hover) {
+  .avgang:hover {
+    background: #f3f2f0;
+  }
+  .avgang[aria-pressed='true']:hover {
+    background: #ecebe9;
+  }
+}
+
+.avganger-liste > li {
   border-top: 1px solid #e7e5e4;
 }
 
-.avgang:first-child {
+.avganger-liste > li:first-child {
   border-top: 0;
 }
 
@@ -597,6 +644,10 @@ body {
 }
 
 @media (prefers-color-scheme: dark) {
+  .rute-lapp {
+    background: #f5f5f4;
+    color: #1c1917;
+  }
   .sirkel-midt .etikett {
     background: rgb(28 25 23 / 0.92);
     color: #f5f5f4;
@@ -655,9 +706,15 @@ body {
   .avgang .bytte {
     color: #a8a29e;
   }
-  .avgang {
+  .avganger-liste > li {
     border-top-color: #292524;
   }
+  .avgang[aria-pressed='true'],
+  .avgang[aria-pressed='true']:hover {
+    background: #292524;
+    box-shadow: inset 3px 0 0 #f5f5f4;
+  }
+
   .avgang .klokke.avvik {
     color: #fca5a5;
   }
