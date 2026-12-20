@@ -6,6 +6,15 @@
     <title>Reisesirkel – buss og tog i Hamar-området</title>
     <meta name="description" content="Dra to sirkler på kartet og se de neste buss- og togavgangene mellom dem. Hamar, Stange, Løten og Ringsaker." />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1917" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://aabakstudio.com/Reisesirkel/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="nb_NO" />
+    <meta property="og:site_name" content="Aabakstudio" />
+    <meta property="og:title" content="Reisesirkel – buss og tog i Hamar-området" />
+    <meta property="og:description" content="Dra to sirkler på kartet og se de neste buss- og togavgangene mellom dem. Hamar, Stange, Løten og Ringsaker." />
+    <meta property="og:url" content="https://aabakstudio.com/Reisesirkel/" />
   </head>
   <body>
     <main>
@@ -15,7 +24,7 @@
       <p id="melding" role="status" aria-live="polite" hidden></p>
       <section id="avganger" aria-label="Avganger fra Fra-sirkelen til Til-sirkelen">
         <button type="button" class="ark-håndtak" aria-controls="avganger-innhold" aria-expanded="false" aria-label="Vis flere avganger"></button>
-        <div id="avganger-innhold"></div>
+        <div id="avganger-innhold" tabindex="0"></div>
       </section>
     </main>
     <noscript>Reisesirkel trenger JavaScript for å vise kartet.</noscript>

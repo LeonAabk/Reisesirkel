@@ -76,3 +76,21 @@ export function polygon(s: Sirkel, punkter = 72): Feature<Polygon> {
   ring.push(ring[0]);
   return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
 }
+
+/** Hvor mange skjermpiksler en radius blir på kartet (MapLibre bruker 512-piksel fliser). */
+export function pikselRadius(meter: number, breddegrad: number, zoom: number): number {
+  const meterPerPiksel = (40_075_016.686 * Math.cos(rad(breddegrad))) / (512 * 2 ** zoom);
+  return meter / meterPerPiksel;
+}
+
+export type Tastesteg = { type: 'flytt'; retning: number; meter: number } | { type: 'størrelse'; meter: number } | null;
+
+const PILER: Record<string, number> = { ArrowUp: 0, ArrowRight: 90, ArrowDown: 180, ArrowLeft: 270 };
+
+/** Tastatur på merket i midten: piler flytter (Shift = lenger), + og − endrer størrelsen. */
+export function tastaturSteg(tast: string, shift: boolean): Tastesteg {
+  if (tast in PILER) return { type: 'flytt', retning: PILER[tast], meter: shift ? 250 : 50 };
+  if (tast === '+' || tast === '=') return { type: 'størrelse', meter: 50 };
+  if (tast === '-' || tast === '−') return { type: 'størrelse', meter: -50 };
+  return null;
+}

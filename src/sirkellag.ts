@@ -1,7 +1,8 @@
 import * as maplibregl from 'maplibre-gl';
 import type { LngLat } from './omrade';
 import { antallTekst } from './holdeplasser';
-import { gangTekst, håndtak, polygon, radiusTil, type Sirkel } from './sirkel';
+import { erInnenfor } from './omrade';
+import { begrensRadius, flytt, gangTekst, håndtak, pikselRadius, polygon, radiusTil, tastaturSteg, type Sirkel } from './sirkel';
 
 export type Navn = 'A' | 'B';
 
@@ -34,6 +35,16 @@ export class Sirkler {
     for (const navn of ['A', 'B'] as Navn[]) this.lagMerker(navn, start[navn]);
     this.kart.on('style.load', () => this.leggTilLag());
     if (this.kart.isStyleLoaded()) this.leggTilLag();
+    this.kart.on('zoom', () => this.visHåndtak());
+  }
+
+  /** Er sirkelen for liten på skjermen, skjules prikken på kanten så den ikke ligger oppå bokstaven. */
+  private visHåndtak() {
+    for (const navn of ['A', 'B'] as Navn[]) {
+      const { sirkel, kant } = this.tilstand[navn];
+      const px = pikselRadius(sirkel.radius, sirkel.senter[1], this.kart.getZoom());
+      kant.getElement().classList.toggle('skjult', px < 26); // under dette ligger prikken oppå bokstaven
+    }
   }
 
   hent(navn: Navn): Sirkel {
@@ -76,12 +87,26 @@ export class Sirkler {
     midtEl.className = 'sirkel-midt';
     // Gangtiden står under «Fra»/«Til» i midten, så den aldri havner utenfor skjermen.
     midtEl.innerHTML = `<span class="bokstav">${navn}</span><span class="etikett">${FARGER[navn].tekst} · <span class="gang"></span><span class="antall"></span></span>`;
-    midtEl.setAttribute('aria-label', `${FARGER[navn].tekst}-sirkel ${navn}. Dra for å flytte.`);
+    // Tastatur: piltaster flytter, + og − endrer størrelsen. Stopper tastene fra å flytte kartet.
+    midtEl.addEventListener('keydown', (e) => {
+      const steg = tastaturSteg(e.key, e.shiftKey);
+      if (!steg) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const s = this.tilstand[navn].sirkel;
+      if (steg.type === 'flytt') {
+        const senter = flytt(s.senter, steg.meter, steg.retning);
+        if (erInnenfor(senter)) this.sett(navn, { ...s, senter });
+      } else {
+        this.sett(navn, { ...s, radius: begrensRadius(s.radius + steg.meter) });
+      }
+    });
 
     const kantEl = document.createElement('div');
     kantEl.className = 'sirkel-kant';
     kantEl.innerHTML = `<span class="greip" aria-hidden="true"></span>`;
-    kantEl.setAttribute('aria-label', `Endre størrelsen på sirkel ${navn}`);
+    // Prikken er bare for mus og finger; med tastatur brukes + og − på merket i midten.
+    kantEl.setAttribute('aria-hidden', 'true');
 
     // Bokstaven (44 px) skal sitte midt på senteret, etiketten henger under.
     const midt = new maplibregl.Marker({ element: midtEl, draggable: true, anchor: 'top', offset: [0, -22] })
@@ -132,6 +157,13 @@ export class Sirkler {
     if (drar !== 'midt') t.midt.setLngLat(t.sirkel.senter);
     if (drar !== 'kant') t.kant.setLngLat(håndtak(t.sirkel));
     t.gang.textContent = gangTekst(t.sirkel.radius);
+    t.midt
+      .getElement()
+      .setAttribute(
+        'aria-label',
+        `${FARGER[navn].tekst}-sirkel ${navn}, ${Math.round(t.sirkel.radius)} meter. Dra eller bruk piltastene for å flytte, pluss og minus for størrelse.`,
+      );
+    this.visHåndtak();
     for (const f of this.lyttere) f(navn, t.sirkel);
   }
 }

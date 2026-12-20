@@ -11,6 +11,8 @@ import {
   polygon,
   radiusTil,
   ramme,
+  pikselRadius,
+  tastaturSteg,
   type Sirkel,
 } from '../src/sirkel';
 import type { LngLat } from '../src/omrade';
@@ -96,5 +98,35 @@ describe('polygon', () => {
     expect(ring).toHaveLength(37);
     expect(ring[0]).toEqual(ring[36]);
     for (const p of ring) expect(avstand(hamar, p as LngLat)).toBeCloseTo(300, 0);
+  });
+});
+
+describe('pikselRadius', () => {
+  it('regner om meter til skjermpiksler ut fra zoom og breddegrad', () => {
+    // Ved zoom 12,5 i Hamar er en piksel ca. 7 m (512-piksel fliser).
+    expect(pikselRadius(300, 60.79, 12.5)).toBeGreaterThan(38);
+    expect(pikselRadius(300, 60.79, 12.5)).toBeLessThan(48);
+    // Ett zoomnivå ut halverer størrelsen.
+    expect(pikselRadius(300, 60.79, 11.5)).toBeCloseTo(pikselRadius(300, 60.79, 12.5) / 2, 5);
+  });
+});
+
+describe('tastaturSteg', () => {
+  it('piltaster flytter 50 m, med Shift 250 m', () => {
+    expect(tastaturSteg('ArrowUp', false)).toEqual({ type: 'flytt', retning: 0, meter: 50 });
+    expect(tastaturSteg('ArrowRight', true)).toEqual({ type: 'flytt', retning: 90, meter: 250 });
+    expect(tastaturSteg('ArrowDown', false)).toEqual({ type: 'flytt', retning: 180, meter: 50 });
+    expect(tastaturSteg('ArrowLeft', false)).toEqual({ type: 'flytt', retning: 270, meter: 50 });
+  });
+
+  it('+ og − endrer størrelsen med 50 m', () => {
+    expect(tastaturSteg('+', false)).toEqual({ type: 'størrelse', meter: 50 });
+    expect(tastaturSteg('=', false)).toEqual({ type: 'størrelse', meter: 50 });
+    expect(tastaturSteg('-', false)).toEqual({ type: 'størrelse', meter: -50 });
+  });
+
+  it('andre taster gjør ingenting', () => {
+    expect(tastaturSteg('a', false)).toBeNull();
+    expect(tastaturSteg('Enter', false)).toBeNull();
   });
 });

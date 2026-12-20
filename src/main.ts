@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre finner arbeideren sin ved siden av egen fil, men Vite pakker den sammen
 // med resten. Derfor gir vi den adressen til en egen kopi som Vite legger i assets/.
 import arbeiderUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import '@fontsource-variable/inter/wght.css'; // Inter lagret på siden selv, ingen Google-oppslag
 import './style.css';
 import { MAX_ZOOM, MIN_ZOOM, OMRADE, START, START_ZOOM } from './omrade';
 import { erStøy, velgStil } from './kartstil';
