@@ -150,6 +150,173 @@ body {
   cursor: pointer;
 }
 
+/* ---------- Avgangslisten ---------- */
+#avganger {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 42vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid #e7e5e4;
+  border-radius: 14px 14px 0 0;
+  background: #fafaf9;
+  box-shadow: 0 -2px 12px rgb(0 0 0 / 0.12);
+}
+
+@media (min-width: 720px) {
+  #avganger {
+    left: 16px;
+    right: auto;
+    bottom: 16px;
+    width: 380px;
+    max-height: calc(100vh - 32px);
+    border: 1px solid #e7e5e4;
+    border-radius: 14px;
+  }
+}
+
+.avganger-hode {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.avganger-hode .tittel {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.avganger-hode .hint {
+  margin: 0;
+  color: #57534e;
+  font-size: 13px;
+}
+
+.avganger-liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.avgang {
+  display: grid;
+  grid-template-columns: 6.2rem 1fr auto;
+  grid-template-areas:
+    'tid linjer meta'
+    'tid vei vei'
+    'avvik avvik avvik';
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 10px 0;
+  border-top: 1px solid #e7e5e4;
+}
+
+.avgang:first-child {
+  border-top: 0;
+}
+
+.avgang .tid {
+  grid-area: tid;
+  display: flex;
+  flex-direction: column;
+}
+
+.avgang .når {
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.avgang .klokke {
+  color: #57534e;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.avgang .klokke.avvik {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.avgang .linjer {
+  grid-area: linjer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.linje {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #292524;
+  color: #fafaf9;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.linjer .pil {
+  color: #78716c;
+}
+
+.avgang .meta {
+  grid-area: meta;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.avgang .bytte {
+  color: #57534e;
+  font-size: 13px;
+}
+
+.avgang .vei {
+  grid-area: vei;
+  color: #44403c;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.avgang .avviksmelding {
+  grid-area: avvik;
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 4px 0 0;
+  color: #92400e;
+  font-size: 13px;
+}
+
+.avviksmelding .ikon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.avgang.innstilt .når,
+.avgang.innstilt .linjer,
+.avgang.innstilt .vei,
+.avgang.innstilt .meta {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.avgang.innstilt .klokke.avvik {
+  text-decoration: none;
+}
+
 .drar {
   cursor: grabbing;
 }
@@ -173,6 +340,31 @@ body {
   #melding {
     background: #292524;
     color: #f5f5f4;
+  }
+  #avganger {
+    background: #1c1917;
+    border-color: #44403c;
+  }
+  .avganger-hode .hint,
+  .avgang .klokke,
+  .avgang .bytte {
+    color: #a8a29e;
+  }
+  .avgang {
+    border-top-color: #292524;
+  }
+  .avgang .klokke.avvik {
+    color: #fca5a5;
+  }
+  .linje {
+    background: #e7e5e4;
+    color: #1c1917;
+  }
+  .avgang .vei {
+    color: #d6d3d1;
+  }
+  .avgang .avviksmelding {
+    color: #fbbf24;
   }
 }
 

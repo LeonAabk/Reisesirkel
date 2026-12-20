@@ -1,0 +1,602 @@
+{
+ "data": {
+  "trip": {
+   "tripPatterns": [
+    {
+     "expectedStartTime": "2026-12-20T17:07:53+01:00",
+     "expectedEndTime": "2026-12-20T17:46:10+01:00",
+     "duration": 2297,
+     "legs": [
+      {
+       "mode": "foot",
+       "distance": 375.46,
+       "expectedStartTime": "2026-12-20T17:07:53+01:00",
+       "aimedStartTime": "2026-12-20T17:07:53+01:00",
+       "expectedEndTime": "2026-12-20T17:15:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.7907,
+        "longitude": 11.0786,
+        "name": "Origin",
+        "quay": null
+       },
+       "toPlace": {
+        "latitude": 60.791352,
+        "longitude": 11.080487,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      },
+      {
+       "mode": "bus",
+       "distance": 15345,
+       "expectedStartTime": "2026-12-20T17:15:00+01:00",
+       "aimedStartTime": "2026-12-20T17:15:00+01:00",
+       "expectedEndTime": "2026-12-20T17:42:00+01:00",
+       "realtime": true,
+       "fromPlace": {
+        "latitude": 60.791352,
+        "longitude": 11.080487,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.883048,
+        "longitude": 10.941568,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "line": {
+        "publicCode": "B26",
+        "name": "Brumunddal - Hamar - Løten",
+        "transportMode": "bus"
+       },
+       "fromEstimatedCall": {
+        "cancellation": false,
+        "predictionInaccurate": false
+       },
+       "situations": []
+      },
+      {
+       "mode": "foot",
+       "distance": 291.25,
+       "expectedStartTime": "2026-12-20T17:42:00+01:00",
+       "aimedStartTime": "2026-12-20T17:42:00+01:00",
+       "expectedEndTime": "2026-12-20T17:46:10+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.883048,
+        "longitude": 10.941568,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.8846,
+        "longitude": 10.9392,
+        "name": "Destination",
+        "quay": null
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      }
+     ]
+    },
+    {
+     "expectedStartTime": "2026-12-20T17:52:34+01:00",
+     "expectedEndTime": "2026-12-20T18:31:38+01:00",
+     "duration": 2344,
+     "legs": [
+      {
+       "mode": "foot",
+       "distance": 389.89,
+       "expectedStartTime": "2026-12-20T17:52:34+01:00",
+       "aimedStartTime": "2026-12-20T17:52:34+01:00",
+       "expectedEndTime": "2026-12-20T18:00:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.7907,
+        "longitude": 11.0786,
+        "name": "Origin",
+        "quay": null
+       },
+       "toPlace": {
+        "latitude": 60.791373,
+        "longitude": 11.080149,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      },
+      {
+       "mode": "bus",
+       "distance": 16186,
+       "expectedStartTime": "2026-12-20T18:00:00+01:00",
+       "aimedStartTime": "2026-12-20T18:00:00+01:00",
+       "expectedEndTime": "2026-12-20T18:28:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.791373,
+        "longitude": 11.080149,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.883336,
+        "longitude": 10.94106,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "line": {
+        "publicCode": "B23",
+        "name": "Stange-Hamar-Brumunddal",
+        "transportMode": "bus"
+       },
+       "fromEstimatedCall": {
+        "cancellation": false,
+        "predictionInaccurate": false
+       },
+       "situations": []
+      },
+      {
+       "mode": "foot",
+       "distance": 253.23,
+       "expectedStartTime": "2026-12-20T18:28:00+01:00",
+       "aimedStartTime": "2026-12-20T18:28:00+01:00",
+       "expectedEndTime": "2026-12-20T18:31:38+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.883336,
+        "longitude": 10.94106,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.8846,
+        "longitude": 10.9392,
+        "name": "Destination",
+        "quay": null
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      }
+     ]
+    },
+    {
+     "expectedStartTime": "2026-12-20T18:46:22+01:00",
+     "expectedEndTime": "2026-12-20T19:19:38+01:00",
+     "duration": 1996,
+     "legs": [
+      {
+       "mode": "foot",
+       "distance": 337.82,
+       "expectedStartTime": "2026-12-20T18:46:22+01:00",
+       "aimedStartTime": "2026-12-20T18:46:22+01:00",
+       "expectedEndTime": "2026-12-20T18:53:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.7907,
+        "longitude": 11.0786,
+        "name": "Origin",
+        "quay": null
+       },
+       "toPlace": {
+        "latitude": 60.791394,
+        "longitude": 11.079806,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      },
+      {
+       "mode": "bus",
+       "distance": 15998,
+       "expectedStartTime": "2026-12-20T18:53:00+01:00",
+       "aimedStartTime": "2026-12-20T18:53:00+01:00",
+       "expectedEndTime": "2026-12-20T19:16:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.791394,
+        "longitude": 11.079806,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.883336,
+        "longitude": 10.94106,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "line": {
+        "publicCode": "100",
+        "name": "Hamar - Gjøvik",
+        "transportMode": "bus"
+       },
+       "fromEstimatedCall": {
+        "cancellation": false,
+        "predictionInaccurate": false
+       },
+       "situations": []
+      },
+      {
+       "mode": "foot",
+       "distance": 253.23,
+       "expectedStartTime": "2026-12-20T19:16:00+01:00",
+       "aimedStartTime": "2026-12-20T19:16:00+01:00",
+       "expectedEndTime": "2026-12-20T19:19:38+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.883336,
+        "longitude": 10.94106,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.8846,
+        "longitude": 10.9392,
+        "name": "Destination",
+        "quay": null
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      }
+     ]
+    },
+    {
+     "expectedStartTime": "2026-12-20T19:52:34+01:00",
+     "expectedEndTime": "2026-12-20T20:31:38+01:00",
+     "duration": 2344,
+     "legs": [
+      {
+       "mode": "foot",
+       "distance": 389.89,
+       "expectedStartTime": "2026-12-20T19:52:34+01:00",
+       "aimedStartTime": "2026-12-20T19:52:34+01:00",
+       "expectedEndTime": "2026-12-20T20:00:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.7907,
+        "longitude": 11.0786,
+        "name": "Origin",
+        "quay": null
+       },
+       "toPlace": {
+        "latitude": 60.791373,
+        "longitude": 11.080149,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      },
+      {
+       "mode": "bus",
+       "distance": 16186,
+       "expectedStartTime": "2026-12-20T20:00:00+01:00",
+       "aimedStartTime": "2026-12-20T20:00:00+01:00",
+       "expectedEndTime": "2026-12-20T20:28:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.791373,
+        "longitude": 11.080149,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.883336,
+        "longitude": 10.94106,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "line": {
+        "publicCode": "B23",
+        "name": "Stange-Hamar-Brumunddal",
+        "transportMode": "bus"
+       },
+       "fromEstimatedCall": {
+        "cancellation": false,
+        "predictionInaccurate": false
+       },
+       "situations": []
+      },
+      {
+       "mode": "foot",
+       "distance": 253.23,
+       "expectedStartTime": "2026-12-20T20:28:00+01:00",
+       "aimedStartTime": "2026-12-20T20:28:00+01:00",
+       "expectedEndTime": "2026-12-20T20:31:38+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.883336,
+        "longitude": 10.94106,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.8846,
+        "longitude": 10.9392,
+        "name": "Destination",
+        "quay": null
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      }
+     ]
+    },
+    {
+     "expectedStartTime": "2026-12-20T20:07:53+01:00",
+     "expectedEndTime": "2026-12-20T20:46:10+01:00",
+     "duration": 2297,
+     "legs": [
+      {
+       "mode": "foot",
+       "distance": 375.46,
+       "expectedStartTime": "2026-12-20T20:07:53+01:00",
+       "aimedStartTime": "2026-12-20T20:07:53+01:00",
+       "expectedEndTime": "2026-12-20T20:15:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.7907,
+        "longitude": 11.0786,
+        "name": "Origin",
+        "quay": null
+       },
+       "toPlace": {
+        "latitude": 60.791352,
+        "longitude": 11.080487,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      },
+      {
+       "mode": "bus",
+       "distance": 15345,
+       "expectedStartTime": "2026-12-20T20:15:00+01:00",
+       "aimedStartTime": "2026-12-20T20:15:00+01:00",
+       "expectedEndTime": "2026-12-20T20:42:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.791352,
+        "longitude": 11.080487,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.883048,
+        "longitude": 10.941568,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "line": {
+        "publicCode": "B26",
+        "name": "Brumunddal - Hamar - Løten",
+        "transportMode": "bus"
+       },
+       "fromEstimatedCall": {
+        "cancellation": false,
+        "predictionInaccurate": false
+       },
+       "situations": []
+      },
+      {
+       "mode": "foot",
+       "distance": 291.25,
+       "expectedStartTime": "2026-12-20T20:42:00+01:00",
+       "aimedStartTime": "2026-12-20T20:42:00+01:00",
+       "expectedEndTime": "2026-12-20T20:46:10+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.883048,
+        "longitude": 10.941568,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.8846,
+        "longitude": 10.9392,
+        "name": "Destination",
+        "quay": null
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      }
+     ]
+    },
+    {
+     "expectedStartTime": "2026-12-20T20:46:22+01:00",
+     "expectedEndTime": "2026-12-20T21:19:38+01:00",
+     "duration": 1996,
+     "legs": [
+      {
+       "mode": "foot",
+       "distance": 337.82,
+       "expectedStartTime": "2026-12-20T20:46:22+01:00",
+       "aimedStartTime": "2026-12-20T20:46:22+01:00",
+       "expectedEndTime": "2026-12-20T20:53:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.7907,
+        "longitude": 11.0786,
+        "name": "Origin",
+        "quay": null
+       },
+       "toPlace": {
+        "latitude": 60.791394,
+        "longitude": 11.079806,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      },
+      {
+       "mode": "bus",
+       "distance": 15998,
+       "expectedStartTime": "2026-12-20T20:53:00+01:00",
+       "aimedStartTime": "2026-12-20T20:53:00+01:00",
+       "expectedEndTime": "2026-12-20T21:16:00+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.791394,
+        "longitude": 11.079806,
+        "name": "Hamar skysstasjon",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:10559"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.883336,
+        "longitude": 10.94106,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "line": {
+        "publicCode": "100",
+        "name": "Hamar - Gjøvik",
+        "transportMode": "bus"
+       },
+       "fromEstimatedCall": {
+        "cancellation": false,
+        "predictionInaccurate": false
+       },
+       "situations": []
+      },
+      {
+       "mode": "foot",
+       "distance": 253.23,
+       "expectedStartTime": "2026-12-20T21:16:00+01:00",
+       "aimedStartTime": "2026-12-20T21:16:00+01:00",
+       "expectedEndTime": "2026-12-20T21:19:38+01:00",
+       "realtime": false,
+       "fromPlace": {
+        "latitude": 60.883336,
+        "longitude": 10.94106,
+        "name": "Brumunddal sentrum",
+        "quay": {
+         "stopPlace": {
+          "id": "NSR:StopPlace:9679"
+         }
+        }
+       },
+       "toPlace": {
+        "latitude": 60.8846,
+        "longitude": 10.9392,
+        "name": "Destination",
+        "quay": null
+       },
+       "line": null,
+       "fromEstimatedCall": null,
+       "situations": []
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

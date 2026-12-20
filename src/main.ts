@@ -7,7 +7,9 @@ import './style.css';
 import { MAX_ZOOM, MIN_ZOOM, OMRADE, START, START_ZOOM } from './omrade';
 import { erStøy, velgStil } from './kartstil';
 import { Sirkler } from './sirkellag';
-import { hentHoldeplasser } from './holdeplasser';
+import { hentHoldeplasser, inni, type Holdeplass } from './holdeplasser';
+import { hentReiser, type Reise } from './reiser';
+import { Avgangsliste } from './avgangsliste';
 import { Holdeplasslag } from './holdeplasslag';
 
 maplibregl.setWorkerUrl(arbeiderUrl);
@@ -36,6 +38,7 @@ kart.addControl(
     compact: true,
     customAttribution: 'Rutedata: <a href="https://entur.no" target="_blank" rel="noopener">Entur</a>',
   }),
+  'top-right', // nederst ligger avgangslisten
 );
 kart.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
@@ -65,10 +68,73 @@ const sirkler = new Sirkler(
 const holdeplasslag = new Holdeplasslag(kart, sirkler, () => mørkModus.matches);
 const melding = document.getElementById('melding')!;
 
+// ---------- Avganger ----------
+
+const panel = document.getElementById('avganger')!;
+const avgangsliste = new Avgangsliste(panel);
+const OPPDATER_HVERT = 30_000;
+let holdeplasser: Holdeplass[] | null = null;
+let forespørsel = 0;
+let sisteReiser: Reise[] | null = null;
+let ventetid: number | undefined;
+
+async function oppdaterAvganger() {
+  if (!holdeplasser) return;
+  const a = sirkler.hent('A');
+  const b = sirkler.hent('B');
+  const mangler = [inni(holdeplasser, a).length ? '' : 'Fra-sirkelen', inni(holdeplasser, b).length ? '' : 'Til-sirkelen'].filter(Boolean);
+  if (mangler.length) {
+    forespørsel++;
+    sisteReiser = null;
+    avgangsliste.vis({ type: 'mangler-stopp', hvilke: mangler.join(' og ') });
+    return;
+  }
+  const denne = ++forespørsel;
+  if (!sisteReiser) avgangsliste.vis({ type: 'laster' });
+  try {
+    const reiser = await hentReiser(a, b);
+    if (denne !== forespørsel) return; // sirklene er flyttet siden, et nyere svar kommer
+    sisteReiser = reiser;
+    avgangsliste.vis({ type: 'reiser', reiser, oppdatert: new Date() });
+  } catch {
+    if (denne !== forespørsel) return;
+    // Har vi avganger fra før, beholder vi dem til neste forsøk.
+    if (!sisteReiser) avgangsliste.vis({ type: 'feil' });
+  }
+}
+
+// Når sirklene flyttes, venter vi til man har sluppet før vi spør Entur.
+sirkler.vedEndring(() => {
+  sisteReiser = null;
+  window.clearTimeout(ventetid);
+  ventetid = window.setTimeout(oppdaterAvganger, 600);
+});
+
+window.setInterval(() => {
+  if (document.visibilityState === 'visible') oppdaterAvganger();
+}, OPPDATER_HVERT);
+window.setInterval(() => avgangsliste.tegn(), 15_000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') oppdaterAvganger();
+});
+
+// Kartet skal sentrere i den delen som ikke dekkes av listen:
+// over den på mobil, til høyre for den på PC.
+new ResizeObserver(() => {
+  const påSiden = window.matchMedia('(min-width: 720px)').matches;
+  kart.setPadding(
+    påSiden
+      ? { top: 0, bottom: 0, right: 0, left: panel.offsetWidth + 16 }
+      : { top: 0, left: 0, right: 0, bottom: panel.offsetHeight },
+  );
+}).observe(panel);
+
 async function lastHoldeplasser() {
   melding.hidden = true;
   try {
-    holdeplasslag.sett(await hentHoldeplasser());
+    holdeplasser = await hentHoldeplasser();
+    holdeplasslag.sett(holdeplasser);
+    oppdaterAvganger();
   } catch {
     melding.innerHTML = 'Fikk ikke hentet holdeplassene. <button type="button">Prøv igjen</button>';
     melding.querySelector('button')!.addEventListener('click', lastHoldeplasser);
