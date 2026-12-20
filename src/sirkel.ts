@@ -1,0 +1,67 @@
+import type { LngLat } from './omrade';
+import type { Feature, Polygon } from 'geojson';
+
+export interface Sirkel {
+  senter: LngLat;
+  radius: number; // meter
+}
+
+export const MIN_RADIUS = 100;
+export const MAX_RADIUS = 3000;
+
+const JORDRADIUS = 6_371_000;
+const rad = (g: number) => (g * Math.PI) / 180;
+const grader = (r: number) => (r * 180) / Math.PI;
+
+/** Avstand i meter mellom to punkter (haversine). */
+export function avstand([lng1, lat1]: LngLat, [lng2, lat2]: LngLat): number {
+  const dLat = rad(lat2 - lat1);
+  const dLng = rad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * JORDRADIUS * Math.asin(Math.sqrt(a));
+}
+
+/** Punktet `meter` unna `fra` i retning `retning` (grader, 0 = nord, 90 = øst). */
+export function flytt([lng, lat]: LngLat, meter: number, retning: number): LngLat {
+  const d = meter / JORDRADIUS;
+  const b = rad(retning);
+  const φ1 = rad(lat);
+  const φ2 = Math.asin(Math.sin(φ1) * Math.cos(d) + Math.cos(φ1) * Math.sin(d) * Math.cos(b));
+  const λ2 = rad(lng) + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(φ1), Math.cos(d) - Math.sin(φ1) * Math.sin(φ2));
+  return [grader(λ2), grader(φ2)];
+}
+
+export function begrensRadius(meter: number): number {
+  return Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, meter));
+}
+
+/** Håndtaket for størrelse sitter på kanten rett øst for midten. */
+export function håndtak(s: Sirkel): LngLat {
+  return flytt(s.senter, s.radius, 90);
+}
+
+/** Ny radius når håndtaket dras til `punkt`. */
+export function radiusTil(s: Sirkel, punkt: LngLat): number {
+  return begrensRadius(avstand(s.senter, punkt));
+}
+
+// Gangtid fra kanten inn til midten. Folk går ca. 5 km/t (83 m/min), og veien er
+// sjelden rett, så vi regner 1,3 ganger luftlinjen.
+const METER_PER_MIN = 83;
+const OMVEI = 1.3;
+
+export function gangMinutter(radius: number): number {
+  return Math.max(1, Math.round((radius * OMVEI) / METER_PER_MIN));
+}
+
+export function gangTekst(radius: number): string {
+  return `ca. ${gangMinutter(radius)} min gange`;
+}
+
+/** Sirkelen som GeoJSON-polygon, til tegning på kartet. */
+export function polygon(s: Sirkel, punkter = 72): Feature<Polygon> {
+  const ring: LngLat[] = [];
+  for (let i = 0; i < punkter; i++) ring.push(flytt(s.senter, s.radius, (360 * i) / punkter));
+  ring.push(ring[0]);
+  return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
+}

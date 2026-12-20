@@ -6,6 +6,7 @@ import arbeiderUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import './style.css';
 import { MAX_ZOOM, MIN_ZOOM, OMRADE, START, START_ZOOM } from './omrade';
 import { erStøy, velgStil } from './kartstil';
+import { Sirkler } from './sirkellag';
 
 maplibregl.setWorkerUrl(arbeiderUrl);
 
@@ -49,4 +50,17 @@ kart.once('load', () => {
   document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
 });
 
-mørkModus.addEventListener('change', (e) => kart.setStyle(velgStil(e.matches)));
+// Første gang: «Fra» ved Hamar stasjon og «Til» ved Ajer, begge godt inne på skjermen.
+const sirkler = new Sirkler(
+  kart,
+  {
+    A: { senter: [11.0786, 60.7907], radius: 400 },
+    B: { senter: [11.0655, 60.8115], radius: 400 },
+  },
+  () => mørkModus.matches,
+);
+
+mørkModus.addEventListener('change', (e) => {
+  kart.setStyle(velgStil(e.matches));
+  sirkler.oppdaterFarger();
+});
