@@ -7,6 +7,8 @@ import './style.css';
 import { MAX_ZOOM, MIN_ZOOM, OMRADE, START, START_ZOOM } from './omrade';
 import { erStøy, velgStil } from './kartstil';
 import { Sirkler } from './sirkellag';
+import { hentHoldeplasser } from './holdeplasser';
+import { Holdeplasslag } from './holdeplasslag';
 
 maplibregl.setWorkerUrl(arbeiderUrl);
 
@@ -59,6 +61,21 @@ const sirkler = new Sirkler(
   },
   () => mørkModus.matches,
 );
+
+const holdeplasslag = new Holdeplasslag(kart, sirkler, () => mørkModus.matches);
+const melding = document.getElementById('melding')!;
+
+async function lastHoldeplasser() {
+  melding.hidden = true;
+  try {
+    holdeplasslag.sett(await hentHoldeplasser());
+  } catch {
+    melding.innerHTML = 'Fikk ikke hentet holdeplassene. <button type="button">Prøv igjen</button>';
+    melding.querySelector('button')!.addEventListener('click', lastHoldeplasser);
+    melding.hidden = false;
+  }
+}
+lastHoldeplasser();
 
 mørkModus.addEventListener('change', (e) => {
   kart.setStyle(velgStil(e.matches));

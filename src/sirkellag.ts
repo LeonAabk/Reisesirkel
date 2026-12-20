@@ -1,10 +1,11 @@
 import * as maplibregl from 'maplibre-gl';
 import type { LngLat } from './omrade';
+import { antallTekst } from './holdeplasser';
 import { gangTekst, håndtak, polygon, radiusTil, type Sirkel } from './sirkel';
 
 export type Navn = 'A' | 'B';
 
-const FARGER: Record<Navn, { lys: string; mørk: string; tekst: string }> = {
+export const FARGER: Record<Navn, { lys: string; mørk: string; tekst: string }> = {
   A: { lys: '#2563eb', mørk: '#60a5fa', tekst: 'Fra' },
   B: { lys: '#B45309', mørk: '#F59E4B', tekst: 'Til' },
 };
@@ -14,6 +15,7 @@ interface Tilstand {
   midt: maplibregl.Marker;
   kant: maplibregl.Marker;
   gang: HTMLElement;
+  antall: HTMLElement;
 }
 
 /**
@@ -43,6 +45,13 @@ export class Sirkler {
     this.oppdater(navn);
   }
 
+  /** Viser hvor mange holdeplasser som er inni sirkelen (null = ikke lastet ennå). */
+  settAntall(navn: Navn, n: number | null) {
+    const el = this.tilstand[navn].antall;
+    el.textContent = antallTekst(n);
+    el.classList.toggle('tom', n === 0);
+  }
+
   vedEndring(f: (navn: Navn, s: Sirkel) => void) {
     this.lyttere.push(f);
   }
@@ -66,7 +75,7 @@ export class Sirkler {
     midtEl.type = 'button';
     midtEl.className = 'sirkel-midt';
     // Gangtiden står under «Fra»/«Til» i midten, så den aldri havner utenfor skjermen.
-    midtEl.innerHTML = `<span class="bokstav">${navn}</span><span class="etikett">${FARGER[navn].tekst} · <span class="gang"></span></span>`;
+    midtEl.innerHTML = `<span class="bokstav">${navn}</span><span class="etikett">${FARGER[navn].tekst} · <span class="gang"></span><span class="antall"></span></span>`;
     midtEl.setAttribute('aria-label', `${FARGER[navn].tekst}-sirkel ${navn}. Dra for å flytte.`);
 
     const kantEl = document.createElement('div');
@@ -81,7 +90,8 @@ export class Sirkler {
     const kant = new maplibregl.Marker({ element: kantEl, draggable: true }).setLngLat(håndtak(sirkel)).addTo(this.kart);
 
     const gang = midtEl.querySelector<HTMLElement>('.gang')!;
-    this.tilstand[navn] = { sirkel, midt, kant, gang };
+    const antall = midtEl.querySelector<HTMLElement>('.antall')!;
+    this.tilstand[navn] = { sirkel, midt, kant, gang, antall };
 
     midt.on('drag', () => {
       const p = midt.getLngLat();

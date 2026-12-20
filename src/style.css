@@ -119,6 +119,37 @@ body {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
 }
 
+.sirkel-midt .antall.tom {
+  color: #b91c1c;
+}
+
+#melding {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 12px;
+  right: 68px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #fff;
+  color: #1c1917;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  font-size: 15px;
+}
+
+#melding button {
+  min-height: 44px;
+  margin-left: 8px;
+  padding: 0 14px;
+  border: 1px solid #a8a29e;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .drar {
   cursor: grabbing;
 }
@@ -135,6 +166,13 @@ body {
   }
   .sirkel-midt .bokstav {
     color: #1c1917;
+  }
+  .sirkel-midt .antall.tom {
+    color: #fca5a5;
+  }
+  #melding {
+    background: #292524;
+    color: #f5f5f4;
   }
 }
 
