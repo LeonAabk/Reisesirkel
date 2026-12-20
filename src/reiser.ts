@@ -69,8 +69,9 @@ export const REISE_SPØRRING = `query ($fra: Location!, $til: Location!, $antall
 /** Variablene til søket: fra midten av A til midten av B, med gang bare innenfor sirklene. */
 export function søkVariabler(a: Sirkel, b: Sirkel) {
   const sted = ([lng, lat]: LngLat) => ({ coordinates: { latitude: lat, longitude: lng } });
-  // Litt slingringsmonn, fordi gangtiden vår er et anslag.
-  const gang = Math.ceil(Math.max(gangMinutter(a.radius), gangMinutter(b.radius)) * 1.2) + 1;
+  // Entur regner gange langs veiene og legger på tid for å gå på, så grensen må være
+  // romsligere enn vårt anslag. Stopp utenfor sirklene fjernes uansett i tolkReiser.
+  const gang = Math.max(10, Math.ceil(Math.max(gangMinutter(a.radius), gangMinutter(b.radius)) * 1.5) + 3);
   return { fra: sted(a.senter), til: sted(b.senter), antall: ANTALL, vindu: SØKEVINDU_MIN, gang: `PT${gang}M` };
 }
 

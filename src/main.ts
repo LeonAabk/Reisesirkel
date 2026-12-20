@@ -11,10 +11,13 @@ import { hentHoldeplasser, inni, type Holdeplass } from './holdeplasser';
 import { hentReiser, type Reise } from './reiser';
 import { Avgangsliste } from './avgangsliste';
 import { Holdeplasslag } from './holdeplasslag';
+import { hentSisteSirkler, lagreSisteSirkler } from './lagring';
+import { Reiselinje } from './reiselinje';
+import { ramme } from './sirkel';
 
 maplibregl.setWorkerUrl(arbeiderUrl);
 
-const mørkModus =window.matchMedia('(prefers-color-scheme: dark)');
+const mørkModus = window.matchMedia('(prefers-color-scheme: dark)');
 
 const kart = new maplibregl.Map({
   container: 'kart',
@@ -55,15 +58,40 @@ kart.once('load', () => {
   document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
 });
 
-// Første gang: «Fra» ved Hamar stasjon og «Til» ved Ajer, begge godt inne på skjermen.
+// Første gang: «Fra» ved Hamar stasjon og «Til» ved Volljordet og Voll, begge godt inne på skjermen.
+// Senere: der sirklene sto sist.
+const husket = hentSisteSirkler(localStorage);
 const sirkler = new Sirkler(
   kart,
-  {
-    A: { senter: [11.0786, 60.7907], radius: 400 },
-    B: { senter: [11.0655, 60.8115], radius: 400 },
+  husket ?? {
+    A: { senter: [11.0786, 60.7907], radius: 300 },
+    B: { senter: [11.0618, 60.8138], radius: 300 },
   },
   () => mørkModus.matches,
 );
+
+/** Zoomer kartet så begge sirklene synes. */
+function visBeggeSirkler(animert: boolean) {
+  // Ekstra plass øverst til raden med lagrede reiser og til høyre til zoomknappene.
+  kart.fitBounds(ramme([sirkler.hent('A'), sirkler.hent('B')]), {
+    padding: { top: 80, bottom: 50, left: 40, right: 70 },
+    maxZoom: 15,
+    duration: animert ? 600 : 0,
+  });
+}
+kart.once('load', () => visBeggeSirkler(false));
+
+let lagreVent: number | undefined;
+sirkler.vedEndring(() => {
+  window.clearTimeout(lagreVent);
+  lagreVent = window.setTimeout(() => lagreSisteSirkler(localStorage, { A: sirkler.hent('A'), B: sirkler.hent('B') }), 400);
+});
+
+new Reiselinje(document.getElementById('reiser')!, localStorage, sirkler, (r) => {
+  sirkler.sett('A', r.A);
+  sirkler.sett('B', r.B);
+  visBeggeSirkler(true);
+});
 
 const holdeplasslag = new Holdeplasslag(kart, sirkler, () => mørkModus.matches);
 const melding = document.getElementById('melding')!;

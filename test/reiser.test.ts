@@ -47,7 +47,8 @@ describe('søket', () => {
     const v = søkVariabler(A, { ...B, radius: 800 });
     expect(v.fra).toEqual({ coordinates: { latitude: 60.7907, longitude: 11.0786 } });
     expect(v.til).toEqual({ coordinates: { latitude: 60.8846, longitude: 10.9392 } });
-    expect(v.gang).toBe('PT17M'); // 800 m = 13 min, * 1,2 = 15,6 -> 16 + 1
+    expect(v.gang).toBe('PT23M'); // 800 m = 13 min, * 1,5 = 19,5 -> 20 + 3
+    expect(søkVariabler({ ...A, radius: 300 }, { ...B, radius: 300 }).gang).toBe('PT11M'); // minst 10 min
     expect(v.vindu).toBe(240);
   });
 

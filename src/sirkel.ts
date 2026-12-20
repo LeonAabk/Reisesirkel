@@ -58,6 +58,17 @@ export function gangTekst(radius: number): string {
   return `ca. ${gangMinutter(radius)} min gange`;
 }
 
+/** Rektangelet [sørvest, nordøst] som rommer alle sirklene, til å zoome kartet. */
+export function ramme(sirkler: Sirkel[]): [LngLat, LngLat] {
+  const punkter = sirkler.flatMap((s) => [0, 90, 180, 270].map((r) => flytt(s.senter, s.radius, r)));
+  const lng = punkter.map((p) => p[0]);
+  const lat = punkter.map((p) => p[1]);
+  return [
+    [Math.min(...lng), Math.min(...lat)],
+    [Math.max(...lng), Math.max(...lat)],
+  ];
+}
+
 /** Sirkelen som GeoJSON-polygon, til tegning på kartet. */
 export function polygon(s: Sirkel, punkter = 72): Feature<Polygon> {
   const ring: LngLat[] = [];

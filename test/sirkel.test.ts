@@ -10,6 +10,7 @@ import {
   MIN_RADIUS,
   polygon,
   radiusTil,
+  ramme,
   type Sirkel,
 } from '../src/sirkel';
 import type { LngLat } from '../src/omrade';
@@ -70,6 +71,22 @@ describe('gangtid', () => {
   it('er minst 1 min og skrives på norsk', () => {
     expect(gangMinutter(10)).toBe(1);
     expect(gangTekst(400)).toBe('ca. 6 min gange');
+  });
+});
+
+describe('ramme', () => {
+  it('rommer begge sirklene helt', () => {
+    const a: Sirkel = { senter: hamar, radius: 300 };
+    const b: Sirkel = { senter: [10.94, 60.88], radius: 500 };
+    const [sv, nø] = ramme([a, b]);
+    for (const s of [a, b])
+      for (const r of [0, 90, 180, 270]) {
+        const [lng, lat] = flytt(s.senter, s.radius, r);
+        expect(lng).toBeGreaterThanOrEqual(sv[0] - 1e-9);
+        expect(lng).toBeLessThanOrEqual(nø[0] + 1e-9);
+        expect(lat).toBeGreaterThanOrEqual(sv[1] - 1e-9);
+        expect(lat).toBeLessThanOrEqual(nø[1] + 1e-9);
+      }
   });
 });
 

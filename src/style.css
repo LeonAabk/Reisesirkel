@@ -69,25 +69,26 @@ body {
   font: inherit;
 }
 
+/* Trykkflaten er 44 px, men den synlige runden er bare 30 px. */
 .sirkel-midt .bokstav {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  background: var(--farge);
+  background: radial-gradient(circle, var(--farge) 14px, #fff 14.5px, #fff 16.5px, transparent 17px);
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3));
   color: #fff;
   font-weight: 700;
-  font-size: 18px;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  font-size: 15px;
 }
 
 .sirkel-midt .etikett {
-  padding: 1px 6px;
+  margin-top: -6px;
+  padding: 1px 5px;
   border-radius: 4px;
   background: rgb(255 255 255 / 0.92);
   color: #1c1917;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -111,8 +112,8 @@ body {
 
 .sirkel-kant .greip::after {
   content: '';
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #fff;
   border: 3px solid var(--farge);
@@ -125,7 +126,8 @@ body {
 
 #melding {
   position: fixed;
-  top: calc(env(safe-area-inset-top) + 12px);
+  z-index: 3;
+  top: calc(env(safe-area-inset-top) + 64px);
   left: 12px;
   right: 68px;
   margin: 0;
@@ -150,13 +152,145 @@ body {
   cursor: pointer;
 }
 
+/* ---------- Lagrede reiser (øverst) ---------- */
+#reiser {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.reiseknapper {
+  display: flex;
+  gap: 6px;
+  padding: 0 12px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.reiseknapper::-webkit-scrollbar {
+  display: none;
+}
+
+.reiseknapper button,
+.reiseskjema {
+  pointer-events: auto;
+}
+
+.reiseknapper button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #d6d3d1;
+  border-radius: 22px;
+  background: #fff;
+  color: #1c1917;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+  cursor: pointer;
+}
+
+.reiseknapper .reise[aria-pressed='true'] {
+  border-color: #1c1917;
+  background: #1c1917;
+  color: #fff;
+}
+
+.reiseknapper .endre {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+  margin-left: -2px;
+}
+
+.reiseknapper .lagre {
+  color: #44403c;
+  font-weight: 500;
+}
+
+.reiseskjema {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 12px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+}
+
+.reiseskjema[hidden],
+.reiseknapper[hidden] {
+  display: none;
+}
+
+.reiseskjema input {
+  flex: 1 1 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #a8a29e;
+  border-radius: 8px;
+  background: #fff;
+  color: #1c1917;
+  font: inherit;
+  font-size: 16px; /* under 16 px zoomer iPhone inn */
+}
+
+.reiseskjema button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #a8a29e;
+  border-radius: 8px;
+  background: none;
+  color: #1c1917;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reiseskjema .hoved {
+  border-color: #1c1917;
+  background: #1c1917;
+  color: #fff;
+}
+
+.reiseskjema .slett {
+  margin-left: auto;
+  border-color: transparent;
+  color: #b91c1c;
+}
+
+.reiseskjema .slett[hidden] {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  #reiser {
+    top: 16px;
+    right: 80px;
+  }
+  .reiseskjema {
+    max-width: 420px;
+  }
+}
+
 /* ---------- Avgangslisten ---------- */
 #avganger {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
+  min-height: 28vh; /* fast plass fra start, så kartet zoomer riktig før avgangene er hentet */
   max-height: 42vh;
+  box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 14px 16px calc(12px + env(safe-area-inset-bottom));
@@ -172,6 +306,7 @@ body {
     right: auto;
     bottom: 16px;
     width: 380px;
+    min-height: 0;
     max-height: calc(100vh - 32px);
     border: 1px solid #e7e5e4;
     border-radius: 14px;
@@ -345,6 +480,30 @@ body {
     background: #1c1917;
     border-color: #44403c;
   }
+  .reiseknapper button,
+  .reiseskjema,
+  .reiseskjema input {
+    border-color: #44403c;
+    background: #292524;
+    color: #f5f5f4;
+  }
+  .reiseknapper .lagre {
+    color: #d6d3d1;
+  }
+  .reiseknapper .reise[aria-pressed='true'],
+  .reiseskjema .hoved {
+    border-color: #f5f5f4;
+    background: #f5f5f4;
+    color: #1c1917;
+  }
+  .reiseskjema button {
+    color: #f5f5f4;
+    border-color: #57534e;
+  }
+  .reiseskjema .slett {
+    color: #fca5a5;
+    border-color: transparent;
+  }
   .avganger-hode .hint,
   .avgang .klokke,
   .avgang .bytte {
@@ -376,5 +535,12 @@ body {
 }
 
 .maplibregl-ctrl-top-right {
-  top: env(safe-area-inset-top);
+  /* Under raden med lagrede reiser på mobil, ved siden av på PC. */
+  top: calc(env(safe-area-inset-top) + 54px);
+}
+
+@media (min-width: 720px) {
+  .maplibregl-ctrl-top-right {
+    top: 6px;
+  }
 }
