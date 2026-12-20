@@ -13,7 +13,10 @@
       <div id="kart" role="region" aria-label="Kart over Hamar-området"></div>
       <nav id="reiser" aria-label="Lagrede reiser"></nav>
       <p id="melding" role="status" aria-live="polite" hidden></p>
-      <section id="avganger" aria-label="Avganger fra Fra-sirkelen til Til-sirkelen"></section>
+      <section id="avganger" aria-label="Avganger fra Fra-sirkelen til Til-sirkelen">
+        <button type="button" class="ark-håndtak" aria-controls="avganger-innhold" aria-expanded="false" aria-label="Vis flere avganger"></button>
+        <div id="avganger-innhold"></div>
+      </section>
     </main>
     <noscript>Reisesirkel trenger JavaScript for å vise kartet.</noscript>
     <script type="module" src="./src/main.ts"></script>

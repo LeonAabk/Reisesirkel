@@ -14,6 +14,7 @@ import { Holdeplasslag } from './holdeplasslag';
 import { hentSisteSirkler, lagreSisteSirkler } from './lagring';
 import { Reiselinje } from './reiselinje';
 import { ramme } from './sirkel';
+import { Ark, arkHøyder } from './ark';
 
 maplibregl.setWorkerUrl(arbeiderUrl);
 
@@ -72,9 +73,11 @@ const sirkler = new Sirkler(
 
 /** Zoomer kartet så begge sirklene synes. */
 function visBeggeSirkler(animert: boolean) {
-  // Ekstra plass øverst til raden med lagrede reiser og til høyre til zoomknappene.
+  // Ekstra plass øverst til raden med lagrede reiser, nederst til teksten under
+  // sirkelen og på sidene så teksten (ca. 220 px bred) ikke kuttes.
+  const smal = window.innerWidth < 500;
   kart.fitBounds(ramme([sirkler.hent('A'), sirkler.hent('B')]), {
-    padding: { top: 80, bottom: 50, left: 40, right: 70 },
+    padding: { top: 90, bottom: 60, left: smal ? 100 : 130, right: smal ? 100 : 130 },
     maxZoom: 15,
     duration: animert ? 600 : 0,
   });
@@ -99,7 +102,8 @@ const melding = document.getElementById('melding')!;
 // ---------- Avganger ----------
 
 const panel = document.getElementById('avganger')!;
-const avgangsliste = new Avgangsliste(panel);
+const avgangsliste = new Avgangsliste(document.getElementById('avganger-innhold')!);
+new Ark(panel);
 const OPPDATER_HVERT = 30_000;
 let holdeplasser: Holdeplass[] | null = null;
 let forespørsel = 0;
@@ -151,14 +155,17 @@ document.addEventListener('visibilitychange', () => {
 
 // Kartet skal sentrere i den delen som ikke dekkes av listen:
 // over den på mobil, til høyre for den på PC.
-new ResizeObserver(() => {
+// Ut fra den lille høyden, så kartet ikke hopper når listen dras opp.
+function settKartpadding() {
   const påSiden = window.matchMedia('(min-width: 720px)').matches;
   kart.setPadding(
     påSiden
       ? { top: 0, bottom: 0, right: 0, left: panel.offsetWidth + 16 }
-      : { top: 0, left: 0, right: 0, bottom: panel.offsetHeight },
+      : { top: 0, left: 0, right: 0, bottom: arkHøyder(window.innerHeight).liten },
   );
-}).observe(panel);
+}
+settKartpadding();
+window.addEventListener('resize', settKartpadding);
 
 async function lastHoldeplasser() {
   melding.hidden = true;
