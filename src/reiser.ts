@@ -87,12 +87,15 @@ export const REISE_SPØRRING = `query ($fra: Location!, $til: Location!, $antall
 export const TIPS_METER = 500;
 
 /** Variablene til søket: fra midten av A til midten av B. */
+const MAKS_GANG_MIN = 45;
+
 export function søkVariabler(a: Sirkel, b: Sirkel) {
   const sted = ([lng, lat]: LngLat) => ({ coordinates: { latitude: lat, longitude: lng } });
   // Entur regner gange langs veiene og legger på tid for å gå på, så grensen er romslig.
   // Den rekker også stopp opptil TIPS_METER utenfor, så vi kan tipse om dem.
   // Reiser fra stopp utenfor sirklene tas uansett ut av listen i tolkReiser.
-  const gang = Math.max(10, Math.ceil(gangMinutter(Math.max(a.radius, b.radius) + TIPS_METER) * 1.5) + 3);
+  // Entur avviser hele søket hvis vi ber om mer enn 45 min gange, så det er taket.
+  const gang = Math.min(MAKS_GANG_MIN, Math.max(10, Math.ceil(gangMinutter(Math.max(a.radius, b.radius) + TIPS_METER) * 1.5) + 3));
   return { fra: sted(a.senter), til: sted(b.senter), antall: ANTALL, vindu: SØKEVINDU_MIN, gang: `PT${gang}M` };
 }
 

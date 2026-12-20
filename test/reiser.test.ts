@@ -71,6 +71,12 @@ describe('søket', () => {
     expect(v.vindu).toBe(240);
   });
 
+  it('ber aldri om mer enn 45 min gange, som er Enturs grense (ellers feiler hele søket)', () => {
+    expect(søkVariabler({ ...A, radius: 1500 }, B).gang).toBe('PT45M');
+    expect(søkVariabler({ ...A, radius: 3000 }, { ...B, radius: 3000 }).gang).toBe('PT45M');
+    expect(søkVariabler({ ...A, radius: 1200 }, B).gang).toBe('PT44M');
+  });
+
   it('har bare gyldige GraphQL-variabelnavn', () => {
     const navn = [...REISE_SPØRRING.matchAll(/\$([^\s:,)]+)/g)].map((m) => m[1]);
     for (const n of [...navn, ...Object.keys(søkVariabler(A, B))]) expect(n).toMatch(/^[_A-Za-z][_0-9A-Za-z]*$/);
