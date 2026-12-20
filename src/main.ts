@@ -110,7 +110,10 @@ async function oppdaterAvganger() {
   if (!holdeplasser) return;
   const a = sirkler.hent('A');
   const b = sirkler.hent('B');
-  const mangler = [inni(holdeplasser, a).length ? '' : 'Fra-sirkelen', inni(holdeplasser, b).length ? '' : 'Til-sirkelen'].filter(Boolean);
+  // Samme stopp som lyser opp på kartet, så listen og kartet alltid stemmer overens.
+  const idsA = new Set(inni(holdeplasser, a).map((h) => h.id));
+  const idsB = new Set(inni(holdeplasser, b).map((h) => h.id));
+  const mangler = [idsA.size ? '' : 'Fra-sirkelen', idsB.size ? '' : 'Til-sirkelen'].filter(Boolean);
   if (mangler.length) {
     forespørsel++;
     sisteReiser = null;
@@ -120,10 +123,10 @@ async function oppdaterAvganger() {
   const denne = ++forespørsel;
   if (!sisteReiser) avgangsliste.vis({ type: 'laster' });
   try {
-    const reiser = await hentReiser(a, b);
+    const { reiser, utenfor } = await hentReiser({ a, b, idsA, idsB });
     if (denne !== forespørsel) return; // sirklene er flyttet siden, et nyere svar kommer
     sisteReiser = reiser;
-    avgangsliste.vis({ type: 'reiser', reiser, oppdatert: new Date() });
+    avgangsliste.vis({ type: 'reiser', reiser, utenfor, oppdatert: new Date() });
   } catch {
     if (denne !== forespørsel) return;
     // Har vi avganger fra før, beholder vi dem til neste forsøk.

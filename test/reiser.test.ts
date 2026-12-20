@@ -8,10 +8,12 @@ import {
   når,
   REISE_SPØRRING,
   søkVariabler,
+  tipsTekst,
   tolkReiser,
   varighet,
   type EnturTur,
   type Reise,
+  type Utvalg,
 } from '../src/reiser';
 import type { Sirkel } from '../src/sirkel';
 
@@ -19,13 +21,29 @@ import type { Sirkel } from '../src/sirkel';
 const A: Sirkel = { senter: [11.0786, 60.7907], radius: 400 };
 const B: Sirkel = { senter: [10.9392, 60.8846], radius: 400 };
 
-const sted = (name: string, latitude: number, longitude: number) => ({ name, latitude, longitude });
-const HAMAR = sted('Hamar skysstasjon', 60.791352, 11.080487);
-const BRUMUNDDAL = sted('Brumunddal sentrum', 60.883048, 10.941568);
-const STANGE = sted('Stange stasjon', 60.7155, 11.1907); // utenfor begge
-const OTTESTAD = sted('Ottestad', 60.758, 11.135); // byttepunkt
+// Holdeplassene som lyser opp inni sirklene (samme ID-er som stopPlacesByBbox gir).
+const ID_HAMAR_SKYSS = 'NSR:StopPlace:10559';
+const ID_HAMAR_STASJON = 'NSR:StopPlace:60045'; // hovedstopp for tog + buss
+const ID_BRUMUNDDAL = 'NSR:StopPlace:9679';
+const utvalg: Utvalg = { a: A, b: B, idsA: new Set([ID_HAMAR_SKYSS, ID_HAMAR_STASJON]), idsB: new Set([ID_BRUMUNDDAL]) };
 
-function etappe(fra: typeof HAMAR, til: typeof HAMAR, kode: string, start: string, slutt: string, ekstra: Partial<EnturTur['legs'][number]> = {}) {
+const sted = (name: string, latitude: number, longitude: number, id: string, forelder?: string) => ({
+  name,
+  latitude,
+  longitude,
+  quay: { stopPlace: { id, parent: forelder ? { id: forelder } : null } },
+});
+const HAMAR = sted('Hamar skysstasjon', 60.791352, 11.080487, ID_HAMAR_SKYSS);
+const HAMAR_TOG = sted('Hamar stasjon', 60.7912, 11.0748, 'NSR:StopPlace:219', ID_HAMAR_STASJON); // tog-delen av stasjonen
+const BRUMUNDDAL = sted('Brumunddal sentrum', 60.883048, 10.941568, ID_BRUMUNDDAL);
+const STANGE = sted('Stange stasjon', 60.7155, 11.1907, 'NSR:StopPlace:708'); // langt utenfor begge
+const OTTESTAD = sted('Ottestad', 60.758, 11.135, 'NSR:StopPlace:1'); // byttepunkt
+// Ca. 150 m utenfor Fra-sirkelen (550 m fra midten), og ikke blant stoppene som lyser opp.
+const LIKE_UTENFOR = sted('Vikingskipet', 60.7907, 11.0887, 'NSR:StopPlace:2');
+
+type Sted = ReturnType<typeof sted>;
+
+function etappe(fra: Sted, til: Sted, kode: string, start: string, slutt: string, ekstra: Partial<EnturTur['legs'][number]> = {}) {
   return {
     mode: 'bus',
     expectedStartTime: start,
@@ -40,15 +58,16 @@ function etappe(fra: typeof HAMAR, til: typeof HAMAR, kode: string, start: strin
     ...ekstra,
   };
 }
-const gå = (fra: typeof HAMAR, til: typeof HAMAR) => ({ ...etappe(fra, til, '', 't', 't'), mode: 'foot', line: null, fromEstimatedCall: null });
+const gå = (fra: Sted, til: Sted) => ({ ...etappe(fra, til, '', 't', 't'), mode: 'foot', line: null, fromEstimatedCall: null });
+const kl8 = (min: number) => `2026-12-21T08:${String(min).padStart(2, '0')}:00+01:00`;
 
 describe('søket', () => {
-  it('går fra midten av A til midten av B, med gang begrenset til sirklene', () => {
+  it('går fra midten av A til midten av B, og lar Entur gå litt forbi kanten så vi kan gi tips', () => {
     const v = søkVariabler(A, { ...B, radius: 800 });
     expect(v.fra).toEqual({ coordinates: { latitude: 60.7907, longitude: 11.0786 } });
     expect(v.til).toEqual({ coordinates: { latitude: 60.8846, longitude: 10.9392 } });
-    expect(v.gang).toBe('PT23M'); // 800 m = 13 min, * 1,5 = 19,5 -> 20 + 3
-    expect(søkVariabler({ ...A, radius: 300 }, { ...B, radius: 300 }).gang).toBe('PT11M'); // minst 10 min
+    expect(v.gang).toBe('PT33M'); // 800 + 500 m = 20 min, * 1,5 = 30 + 3
+    expect(søkVariabler({ ...A, radius: 300 }, { ...B, radius: 300 }).gang).toBe('PT23M'); // 800 m = 13 min -> 20 + 3
     expect(v.vindu).toBe(240);
   });
 
@@ -59,7 +78,7 @@ describe('søket', () => {
 
   it('henter og tolker et ekte svar fra Entur', async () => {
     const hent = vi.fn(async () => new Response(JSON.stringify(ekte))) as unknown as typeof fetch;
-    const reiser = await hentReiser(A, B, hent);
+    const { reiser } = await hentReiser(utvalg, hent);
     expect(reiser).toHaveLength(6);
     expect(reiser[0]).toMatchObject({ fra: 'Hamar skysstasjon', til: 'Brumunddal sentrum', bytter: 0, innstilt: false });
     expect(reiser.map((r) => r.linjer[0].kode)).toEqual(['B26', 'B23', '100', 'B23', 'B26', '100']);
@@ -67,23 +86,46 @@ describe('søket', () => {
 });
 
 describe('tolkReiser', () => {
-  it('tar bort turer der man går på eller av utenfor sirklene, og turer uten buss/tog', () => {
+  it('tar bare med turer som går fra et stopp som lyser opp i A til et i B', () => {
     const turer = [
-      { legs: [gå(HAMAR, HAMAR), etappe(HAMAR, BRUMUNDDAL, 'B23', '2026-12-21T08:00:00+01:00', '2026-12-21T08:30:00+01:00')] },
-      { legs: [etappe(STANGE, BRUMUNDDAL, '100', '2026-12-21T08:05:00+01:00', '2026-12-21T08:40:00+01:00')] },
-      { legs: [etappe(HAMAR, STANGE, '100', '2026-12-21T08:05:00+01:00', '2026-12-21T08:40:00+01:00')] },
+      { legs: [gå(HAMAR, HAMAR), etappe(HAMAR, BRUMUNDDAL, 'B23', kl8(0), kl8(30))] },
+      { legs: [etappe(STANGE, BRUMUNDDAL, '100', kl8(5), kl8(40))] },
+      { legs: [etappe(HAMAR, STANGE, '100', kl8(5), kl8(40))] },
       { legs: [gå(HAMAR, BRUMUNDDAL)] },
     ];
-    expect(tolkReiser(turer, A, B).map((r) => r.linjer[0].kode)).toEqual(['B23']);
+    expect(tolkReiser(turer, utvalg).reiser.map((r) => r.linjer[0].kode)).toEqual(['B23']);
+  });
+
+  it('godtar tog fra en del av en stasjon når hovedstoppet lyser opp', () => {
+    const turer = [{ legs: [etappe(HAMAR_TOG, BRUMUNDDAL, 'RE10', kl8(0), kl8(12), { line: { publicCode: 'RE10', transportMode: 'rail' } })] }];
+    expect(tolkReiser(turer, utvalg).reiser).toHaveLength(1);
+  });
+
+  it('bruker stoppene som lyser opp, ikke posisjonen: et stopp inni sirkelen som ikke lyser opp teller ikke', () => {
+    const turer = [{ legs: [etappe(HAMAR, BRUMUNDDAL, 'B23', kl8(0), kl8(30))] }];
+    const utenSkyss = { ...utvalg, idsA: new Set([ID_HAMAR_STASJON]) };
+    expect(tolkReiser(turer, utenSkyss).reiser).toHaveLength(0);
+  });
+
+  it('gir tips om avganger fra stopp like utenfor (opptil 500 m), samlet per stopp', () => {
+    const turer = [
+      { legs: [etappe(LIKE_UTENFOR, BRUMUNDDAL, '100', kl8(5), kl8(40))] },
+      { legs: [etappe(LIKE_UTENFOR, BRUMUNDDAL, '100', kl8(35), kl8(59))] },
+      { legs: [etappe(STANGE, BRUMUNDDAL, 'R10', kl8(10), kl8(30))] }, // for langt unna for tips
+      { legs: [etappe(HAMAR, BRUMUNDDAL, 'B23', kl8(0), kl8(30))] },
+    ];
+    const { reiser, utenfor } = tolkReiser(turer, utvalg);
+    expect(reiser).toHaveLength(1);
+    expect(utenfor).toEqual([{ navn: 'Vikingskipet', sirkel: 'A', meterUtenfor: 150, antall: 2 }]);
   });
 
   it('teller bytter, sorterer etter ankomst og finner forsinkelse, innstilling og avvik', () => {
     const turer = [
-      { legs: [etappe(HAMAR, BRUMUNDDAL, 'B23', '2026-12-21T08:00:00+01:00', '2026-12-21T08:40:00+01:00')] },
+      { legs: [etappe(HAMAR, BRUMUNDDAL, 'B23', kl8(0), kl8(40))] },
       {
         legs: [
-          etappe(HAMAR, OTTESTAD, 'B21', '2026-12-21T08:10:00+01:00', '2026-12-21T08:15:00+01:00', { aimedStartTime: '2026-12-21T08:06:00+01:00' }),
-          etappe(OTTESTAD, BRUMUNDDAL, 'R10', '2026-12-21T08:20:00+01:00', '2026-12-21T08:35:00+01:00', {
+          etappe(HAMAR, OTTESTAD, 'B21', kl8(10), kl8(15), { aimedStartTime: kl8(6) }),
+          etappe(OTTESTAD, BRUMUNDDAL, 'R10', kl8(20), kl8(35), {
             line: { publicCode: 'R10', transportMode: 'rail' },
             fromEstimatedCall: { cancellation: true },
             situations: [{ summary: [{ value: 'Signalfeil', language: 'no' }] }],
@@ -91,10 +133,17 @@ describe('tolkReiser', () => {
         ],
       },
     ];
-    const [først, sist] = tolkReiser(turer, A, B);
+    const [først, sist] = tolkReiser(turer, utvalg).reiser;
     expect(først.linjer).toEqual([{ kode: 'B21', type: 'bus' }, { kode: 'R10', type: 'rail' }]);
     expect(først).toMatchObject({ bytter: 1, forsinkelseMin: 4, innstilt: true, avvik: ['Signalfeil'], fra: 'Hamar skysstasjon', til: 'Brumunddal sentrum' });
     expect(sist.bytter).toBe(0);
+  });
+});
+
+describe('tipsTekst', () => {
+  it('sier hvor mange, hvilket stopp og hvor langt utenfor hvilken sirkel', () => {
+    expect(tipsTekst({ navn: 'Vienkrysset E6', sirkel: 'A', meterUtenfor: 50, antall: 1 })).toBe('Også 1 avgang fra Vienkrysset E6, ca. 50 m utenfor Fra-sirkelen.');
+    expect(tipsTekst({ navn: 'Brumunddal stasjon', sirkel: 'B', meterUtenfor: 160, antall: 4 })).toBe('Også 4 avganger til Brumunddal stasjon, ca. 160 m utenfor Til-sirkelen.');
   });
 });
 

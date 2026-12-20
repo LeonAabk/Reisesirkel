@@ -1,5 +1,5 @@
-import { ArrowRight, Bus, createElement, Ship, TrainFront, TriangleAlert, type IconNode } from 'lucide';
-import { forsinkelseTekst, kl, kommende, nesteAvgangTekst, når, varighet, type Reise } from './reiser';
+import { ArrowRight, Bus, createElement, Info, Ship, TrainFront, TriangleAlert, type IconNode } from 'lucide';
+import { forsinkelseTekst, kl, kommende, nesteAvgangTekst, når, tipsTekst, varighet, type Reise, type Tips } from './reiser';
 
 const IKON: Record<string, IconNode> = { bus: Bus, coach: Bus, rail: TrainFront, water: Ship };
 
@@ -20,20 +20,23 @@ export type Status =
   | { type: 'laster' }
   | { type: 'mangler-stopp'; hvilke: string }
   | { type: 'feil' }
-  | { type: 'reiser'; reiser: Reise[]; oppdatert: Date };
+  | { type: 'reiser'; reiser: Reise[]; utenfor: Tips[]; oppdatert: Date };
 
 /** Avgangslisten nederst på skjermen. */
 export class Avgangsliste {
   private status: Status = { type: 'laster' };
   private hode: HTMLElement;
   private liste: HTMLOListElement;
+  private tips: HTMLElement;
 
   constructor(private rot: HTMLElement) {
     this.hode = document.createElement('div');
     this.hode.className = 'avganger-hode';
     this.liste = document.createElement('ol');
     this.liste.className = 'avganger-liste';
-    rot.replaceChildren(this.hode, this.liste);
+    this.tips = document.createElement('div');
+    this.tips.className = 'tips';
+    rot.replaceChildren(this.hode, this.liste, this.tips);
   }
 
   vis(status: Status) {
@@ -46,6 +49,7 @@ export class Avgangsliste {
     const s = this.status;
     this.rot.setAttribute('aria-busy', String(s.type === 'laster'));
     this.liste.replaceChildren();
+    this.tips.replaceChildren();
 
     if (s.type === 'laster') {
       this.hode.replaceChildren(tekst('h2', 'tittel', 'Henter avganger …'));
@@ -67,6 +71,13 @@ export class Avgangsliste {
       tekst('p', 'hint', `Oppdatert kl. ${kl(s.oppdatert)}`),
     );
     for (const r of reiser) this.liste.append(this.rad(r, nå));
+
+    // Avganger fra stopp like utenfor sirklene: si fra i stedet for å skjule dem stille.
+    for (const t of s.utenfor) {
+      const p = document.createElement('p');
+      p.append(ikon(Info), document.createTextNode(`${tipsTekst(t)} Gjør sirkelen større for å se ${t.antall === 1 ? 'den' : 'dem'}.`));
+      this.tips.append(p);
+    }
   }
 
   private rad(r: Reise, nå: Date) {

@@ -25,6 +25,23 @@ interface EnturSted {
   latitude: number;
   longitude: number;
   name: string;
+  quay?: { stopPlace: { id: string; parent: { id: string } | null } | null } | null;
+}
+
+/** Sirklene og ID-ene til holdeplassene som lyser opp i dem. */
+export interface Utvalg {
+  a: Sirkel;
+  b: Sirkel;
+  idsA: Set<string>;
+  idsB: Set<string>;
+}
+
+/** Avganger fra eller til et stopp like utenfor en sirkel. */
+export interface Tips {
+  navn: string;
+  sirkel: 'A' | 'B';
+  meterUtenfor: number;
+  antall: number;
 }
 
 interface EnturEtappe {
@@ -56,8 +73,8 @@ export const REISE_SPØRRING = `query ($fra: Location!, $til: Location!, $antall
     tripPatterns {
       legs {
         mode expectedStartTime aimedStartTime expectedEndTime realtime
-        fromPlace { latitude longitude name }
-        toPlace { latitude longitude name }
+        fromPlace { latitude longitude name quay { stopPlace { id parent { id } } } }
+        toPlace { latitude longitude name quay { stopPlace { id parent { id } } } }
         line { publicCode transportMode }
         fromEstimatedCall { cancellation }
         situations { summary { value language } }
@@ -66,18 +83,29 @@ export const REISE_SPØRRING = `query ($fra: Location!, $til: Location!, $antall
   }
 }`;
 
-/** Variablene til søket: fra midten av A til midten av B, med gang bare innenfor sirklene. */
+// Hvor langt utenfor en sirkel vi ser etter avganger å tipse om.
+export const TIPS_METER = 500;
+
+/** Variablene til søket: fra midten av A til midten av B. */
 export function søkVariabler(a: Sirkel, b: Sirkel) {
   const sted = ([lng, lat]: LngLat) => ({ coordinates: { latitude: lat, longitude: lng } });
-  // Entur regner gange langs veiene og legger på tid for å gå på, så grensen må være
-  // romsligere enn vårt anslag. Stopp utenfor sirklene fjernes uansett i tolkReiser.
-  const gang = Math.max(10, Math.ceil(Math.max(gangMinutter(a.radius), gangMinutter(b.radius)) * 1.5) + 3);
+  // Entur regner gange langs veiene og legger på tid for å gå på, så grensen er romslig.
+  // Den rekker også stopp opptil TIPS_METER utenfor, så vi kan tipse om dem.
+  // Reiser fra stopp utenfor sirklene tas uansett ut av listen i tolkReiser.
+  const gang = Math.max(10, Math.ceil(gangMinutter(Math.max(a.radius, b.radius) + TIPS_METER) * 1.5) + 3);
   return { fra: sted(a.senter), til: sted(b.senter), antall: ANTALL, vindu: SØKEVINDU_MIN, gang: `PT${gang}M` };
 }
 
-// Litt slakk på sirkelkanten, så et stopp akkurat på streken ikke faller bort.
-const SLAKK = 1.05;
-const inni = (s: Sirkel, p: EnturSted) => avstand(s.senter, [p.longitude, p.latitude]) <= s.radius * SLAKK;
+// Et stopp er med når det er et av stoppene som lyser opp. Togstasjoner har ett hovedstopp
+// (det som lyser opp) og egne deler for tog og buss, så vi sjekker også forelderen.
+function lyserOpp(p: EnturSted, ids: Set<string>): boolean {
+  const sp = p.quay?.stopPlace;
+  return !!sp && (ids.has(sp.id) || (!!sp.parent && ids.has(sp.parent.id)));
+}
+
+function meterUtenfor(s: Sirkel, p: EnturSted) {
+  return avstand(s.senter, [p.longitude, p.latitude]) - s.radius;
+}
 
 function norskTekst(sit: EnturEtappe['situations'][number]): string | undefined {
   return (sit.summary.find((t) => t.language === 'no' || t.language === 'nob') ?? sit.summary[0])?.value;
@@ -85,16 +113,31 @@ function norskTekst(sit: EnturEtappe['situations'][number]): string | undefined 
 
 /**
  * Gjør Entur-turene om til reiser. Bare turer med buss/tog/båt der man går på
- * inni A og går av inni B tas med. Sortert etter når man er fremme.
+ * et stopp som lyser opp i A og av på et som lyser opp i B tas med, sortert etter
+ * når man er fremme. Turer der bare den ene enden er like utenfor sin sirkel
+ * blir til tips («gjør sirkelen større»).
  */
-export function tolkReiser(turer: EnturTur[], a: Sirkel, b: Sirkel): Reise[] {
+export function tolkReiser(turer: EnturTur[], u: Utvalg): { reiser: Reise[]; utenfor: Tips[] } {
   const reiser: Reise[] = [];
+  const tips = new Map<string, Tips>();
   for (const tur of turer) {
     const kjøring = tur.legs.filter((l) => l.line && l.mode !== 'foot');
     if (!kjøring.length) continue;
     const første = kjøring[0];
     const siste = kjøring[kjøring.length - 1];
-    if (!inni(a, første.fromPlace) || !inni(b, siste.toPlace)) continue;
+    const fraOk = lyserOpp(første.fromPlace, u.idsA);
+    const tilOk = lyserOpp(siste.toPlace, u.idsB);
+    if (fraOk !== tilOk) {
+      const [sirkel, sted, s] = fraOk ? (['B', siste.toPlace, u.b] as const) : (['A', første.fromPlace, u.a] as const);
+      const m = meterUtenfor(s, sted);
+      if (m <= TIPS_METER) {
+        const nøkkel = `${sirkel}:${sted.name}`;
+        const runnet = Math.max(10, Math.round(m / 10) * 10);
+        const før = tips.get(nøkkel);
+        tips.set(nøkkel, { navn: sted.name, sirkel, meterUtenfor: Math.min(før?.meterUtenfor ?? Infinity, runnet), antall: (før?.antall ?? 0) + 1 });
+      }
+    }
+    if (!fraOk || !tilOk) continue;
 
     const avgang = new Date(første.expectedStartTime);
     const planlagtAvgang = new Date(første.aimedStartTime);
@@ -113,7 +156,9 @@ export function tolkReiser(turer: EnturTur[], a: Sirkel, b: Sirkel): Reise[] {
       avvik,
     });
   }
-  return reiser.sort((x, y) => x.ankomst.getTime() - y.ankomst.getTime() || x.avgang.getTime() - y.avgang.getTime());
+  reiser.sort((x, y) => x.ankomst.getTime() - y.ankomst.getTime() || x.avgang.getTime() - y.avgang.getTime());
+  const utenfor = [...tips.values()].sort((x, y) => x.meterUtenfor - y.meterUtenfor);
+  return { reiser, utenfor };
 }
 
 /** Fjerner reiser som allerede har gått. Innstilte beholdes så man ser dem. */
@@ -121,9 +166,9 @@ export function kommende(reiser: Reise[], nå: Date): Reise[] {
   return reiser.filter((r) => r.avgang.getTime() >= nå.getTime() - 30_000);
 }
 
-export async function hentReiser(a: Sirkel, b: Sirkel, hent: Henter = fetch): Promise<Reise[]> {
-  const data = await graphql<{ trip: { tripPatterns: EnturTur[] } }>(REISE_SPØRRING, søkVariabler(a, b), hent);
-  return tolkReiser(data.trip.tripPatterns, a, b);
+export async function hentReiser(u: Utvalg, hent: Henter = fetch) {
+  const data = await graphql<{ trip: { tripPatterns: EnturTur[] } }>(REISE_SPØRRING, søkVariabler(u.a, u.b), hent);
+  return tolkReiser(data.trip.tripPatterns, u);
 }
 
 // ---------- Tekster ----------
@@ -162,4 +207,11 @@ export function nesteAvgangTekst(reiser: Reise[], nå: Date): string | null {
   const første = reiser.find((r) => !r.innstilt);
   if (!første) return null;
   return første.avgang.getTime() - nå.getTime() >= 60 * 60_000 ? `Neste avgang kl. ${kl(første.avgang)}` : null;
+}
+
+export function tipsTekst(t: Tips): string {
+  const avganger = t.antall === 1 ? '1 avgang' : `${t.antall} avganger`;
+  const retning = t.sirkel === 'A' ? 'fra' : 'til';
+  const sirkel = t.sirkel === 'A' ? 'Fra-sirkelen' : 'Til-sirkelen';
+  return `Også ${avganger} ${retning} ${t.navn}, ca. ${t.meterUtenfor} m utenfor ${sirkel}.`;
 }
