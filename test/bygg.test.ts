@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 describe('bygget', () => {
@@ -10,5 +10,8 @@ describe('bygget', () => {
     const html = readFileSync('dist/index.html', 'utf8');
     expect(html).toContain('/Reisesirkel/assets/');
     expect(html).toContain('lang="nb"');
+    // Kartet trenger MapLibre-arbeideren som egen fil, ellers tegnes ingen kartfliser.
+    const filer = readdirSync('dist/assets');
+    expect(filer.some((f) => /^maplibre-gl-worker.*\.mjs$/.test(f))).toBe(true);
   }, 60_000);
 });

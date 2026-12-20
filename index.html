@@ -8,9 +8,9 @@
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <main id="app">
-      <h1>Reisesirkel</h1>
-      <p>Kommer snart: kollektivkart for Hamar, Stange, Løten og Ringsaker.</p>
+    <main>
+      <h1 class="sr-only">Reisesirkel – kollektivkart for Hamar, Stange, Løten og Ringsaker</h1>
+      <div id="kart" role="region" aria-label="Kart over Hamar-området"></div>
     </main>
     <noscript>Reisesirkel trenger JavaScript for å vise kartet.</noscript>
     <script type="module" src="./src/main.ts"></script>

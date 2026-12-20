@@ -12,12 +12,49 @@
   }
 }
 
+html,
 body {
   margin: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
-main {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+#kart {
+  position: fixed;
+  inset: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Større zoomknapper for tommelen (minst 44 px). */
+.maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .maplibregl-ctrl-group,
+  .maplibregl-ctrl-attrib {
+    background: #292524;
+  }
+  .maplibregl-ctrl-group button + button {
+    border-top-color: #44403c;
+  }
+  .maplibregl-ctrl button .maplibregl-ctrl-icon {
+    filter: invert(1);
+  }
+  .maplibregl-ctrl-attrib a {
+    color: #d6d3d1;
+  }
+}
+
+.maplibregl-ctrl-top-right {
+  top: env(safe-area-inset-top);
 }
