@@ -26,6 +26,7 @@ interface Tilstand {
 export class Sirkler {
   private tilstand = {} as Record<Navn, Tilstand>;
   private lyttere: Array<(navn: Navn, s: Sirkel) => void> = [];
+  private flyttet: Array<() => void> = [];
 
   constructor(
     private kart: maplibregl.Map,
@@ -61,6 +62,11 @@ export class Sirkler {
     const el = this.tilstand[navn].antall;
     el.textContent = antallTekst(n);
     el.classList.toggle('tom', n === 0);
+  }
+
+  /** Når brukeren selv har dratt eller flyttet en sirkel (ikke når koden setter den). */
+  vedBrukerflytt(f: () => void) {
+    this.flyttet.push(f);
   }
 
   vedEndring(f: (navn: Navn, s: Sirkel) => void) {
@@ -100,6 +106,7 @@ export class Sirkler {
       } else {
         this.sett(navn, { ...s, radius: begrensRadius(s.radius + steg.meter) });
       }
+      for (const f of this.flyttet) f();
     });
 
     const kantEl = document.createElement('div');
@@ -133,7 +140,10 @@ export class Sirkler {
     kant.on('dragend', () => this.oppdater(navn));
     for (const m of [midt, kant]) {
       m.on('dragstart', () => m.getElement().classList.add('drar'));
-      m.on('dragend', () => m.getElement().classList.remove('drar'));
+      m.on('dragend', () => {
+        m.getElement().classList.remove('drar');
+        for (const f of this.flyttet) f();
+      });
     }
   }
 

@@ -14,7 +14,8 @@ import { Avgangsliste } from './avgangsliste';
 import { Holdeplasslag } from './holdeplasslag';
 import { hentSisteSirkler, lagreSisteSirkler } from './lagring';
 import { Reiselinje } from './reiselinje';
-import { ramme } from './sirkel';
+import { ramme, snudd, tilPosisjon } from './sirkel';
+import { Kartknapper } from './kartknapper';
 import { Ark, arkHøyder } from './ark';
 
 maplibregl.setWorkerUrl(arbeiderUrl);
@@ -99,6 +100,76 @@ new Reiselinje(document.getElementById('reiser')!, localStorage, sirkler, (r) =>
 
 const holdeplasslag = new Holdeplasslag(kart, sirkler, () => mørkModus.matches);
 const melding = document.getElementById('melding')!;
+
+let meldingVent: number | undefined;
+function visMelding(tekst: string) {
+  melding.textContent = tekst;
+  melding.hidden = false;
+  window.clearTimeout(meldingVent);
+  meldingVent = window.setTimeout(() => (melding.hidden = true), 6000);
+}
+
+// ---------- Her er jeg og Snu reisen ----------
+
+function herErJeg(knapp: HTMLButtonElement) {
+  if (!navigator.geolocation) {
+    visMelding('Nettleseren din kan ikke finne posisjonen.');
+    return;
+  }
+  knapp.disabled = true;
+  knapp.setAttribute('aria-busy', 'true');
+  const ferdig = () => {
+    knapp.disabled = false;
+    knapp.removeAttribute('aria-busy');
+  };
+  navigator.geolocation.getCurrentPosition(
+    (p) => {
+      ferdig();
+      const ny = tilPosisjon(sirkler.hent('A'), [p.coords.longitude, p.coords.latitude]);
+      if (!ny) {
+        visMelding('Du er utenfor Hamar, Stange, Løten og Ringsaker, så Fra-sirkelen ble stående.');
+        return;
+      }
+      sirkler.sett('A', ny);
+      visBeggeSirkler(true);
+      skjulHjelp();
+    },
+    (e) => {
+      ferdig();
+      visMelding(
+        e.code === e.PERMISSION_DENIED
+          ? 'Siden fikk ikke lov til å se hvor du er. Du kan slå det på i nettleserens innstillinger.'
+          : 'Fant ikke posisjonen din. Prøv igjen, eller dra Fra-sirkelen selv.',
+      );
+    },
+    { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+  );
+}
+
+function snuReisen() {
+  const ny = snudd({ A: sirkler.hent('A'), B: sirkler.hent('B') });
+  sirkler.sett('A', ny.A);
+  sirkler.sett('B', ny.B);
+}
+
+kart.addControl(new Kartknapper(herErJeg, snuReisen), 'top-right');
+
+// ---------- Forklaring første gang ----------
+
+const HJELP_NØKKEL = 'reisesirkel:hjelp-sett:v1';
+const hjelp = document.getElementById('hjelp')!;
+function skjulHjelp() {
+  if (hjelp.hidden) return;
+  hjelp.hidden = true;
+  try {
+    localStorage.setItem(HJELP_NØKKEL, '1');
+  } catch {
+    // Privat modus o.l.: da vises forklaringen igjen neste gang, og det er greit.
+  }
+}
+if (!localStorage.getItem(HJELP_NØKKEL)) hjelp.hidden = false;
+hjelp.querySelector('button')!.addEventListener('click', skjulHjelp);
+sirkler.vedBrukerflytt(skjulHjelp);
 
 // ---------- Avganger ----------
 

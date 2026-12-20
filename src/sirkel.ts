@@ -1,4 +1,4 @@
-import type { LngLat } from './omrade';
+import { erInnenfor, type LngLat } from './omrade';
 import type { Feature, Polygon } from 'geojson';
 
 export interface Sirkel {
@@ -93,4 +93,14 @@ export function tastaturSteg(tast: string, shift: boolean): Tastesteg {
   if (tast === '+' || tast === '=') return { type: 'størrelse', meter: 50 };
   if (tast === '-' || tast === '−') return { type: 'størrelse', meter: -50 };
   return null;
+}
+
+/** Flytter sirkelen dit man står. Null hvis man er utenfor området kartet dekker. */
+export function tilPosisjon(s: Sirkel, posisjon: LngLat): Sirkel | null {
+  return erInnenfor(posisjon) ? { ...s, senter: posisjon } : null;
+}
+
+/** Hjemreisen: Fra blir Til og omvendt. */
+export function snudd<T>(p: { A: T; B: T }): { A: T; B: T } {
+  return { A: p.B, B: p.A };
 }

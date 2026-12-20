@@ -152,6 +152,71 @@ body {
   cursor: pointer;
 }
 
+/* Forklaring første gang: øverst i listen, så den ikke dekker sirklene på kartet. */
+#hjelp {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 16px 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f0efed;
+  color: #1c1917;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+#hjelp[hidden] {
+  display: none;
+}
+
+#hjelp p {
+  margin: 0;
+}
+
+#hjelp button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #1c1917;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (min-width: 720px) {
+  #hjelp {
+    margin-top: 14px;
+  }
+}
+
+.kartknapp {
+  display: grid;
+  place-items: center;
+  color: #1c1917;
+}
+
+.kartknapp[aria-busy='true'] svg {
+  animation: puls 1s ease-in-out infinite;
+}
+
+@keyframes puls {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kartknapp[aria-busy='true'] svg {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
 /* ---------- Lagrede reiser (øverst) ---------- */
 #reiser {
   position: fixed;
@@ -544,6 +609,17 @@ body {
   }
   #melding {
     background: #292524;
+    color: #f5f5f4;
+  }
+  #hjelp {
+    background: #292524;
+    color: #f5f5f4;
+  }
+  #hjelp button {
+    background: #f5f5f4;
+    color: #1c1917;
+  }
+  .kartknapp {
     color: #f5f5f4;
   }
   #avganger {

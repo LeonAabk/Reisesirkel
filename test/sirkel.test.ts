@@ -13,6 +13,8 @@ import {
   ramme,
   pikselRadius,
   tastaturSteg,
+  tilPosisjon,
+  snudd,
   type Sirkel,
 } from '../src/sirkel';
 import type { LngLat } from '../src/omrade';
@@ -128,5 +130,23 @@ describe('tastaturSteg', () => {
   it('andre taster gjør ingenting', () => {
     expect(tastaturSteg('a', false)).toBeNull();
     expect(tastaturSteg('Enter', false)).toBeNull();
+  });
+});
+
+describe('tilPosisjon', () => {
+  it('flytter midten dit man står og beholder størrelsen', () => {
+    expect(tilPosisjon({ senter: [11, 60.8], radius: 400 }, [11.07, 60.79])).toEqual({ senter: [11.07, 60.79], radius: 400 });
+  });
+
+  it('gir null når man står utenfor området', () => {
+    expect(tilPosisjon({ senter: [11, 60.8], radius: 400 }, [10.75, 59.91])).toBeNull(); // Oslo
+  });
+});
+
+describe('snudd', () => {
+  it('bytter Fra og Til', () => {
+    const A = { senter: [11, 60.8] as [number, number], radius: 300 };
+    const B = { senter: [11.1, 60.9] as [number, number], radius: 500 };
+    expect(snudd({ A, B })).toEqual({ A: B, B: A });
   });
 });
