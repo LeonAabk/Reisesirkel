@@ -1,6 +1,7 @@
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import type { LngLat } from './omrade';
 import type { Reise } from './reiser';
+import { avstand } from './sirkel';
 
 /** Leser Googles linjeformat (5 desimaler), som Entur bruker i pointsOnLink. */
 export function dekodLinje(tekst: string): LngLat[] {
@@ -25,6 +26,30 @@ export function dekodLinje(tekst: string): LngLat[] {
     punkter.push([lng / 1e5, lat / 1e5]);
   }
   return punkter;
+}
+
+const MAKS_AVVIK = 400; // meter, på- og av-stoppet til sammen
+
+/**
+ * Delen av bussens vei mellom to stopp. Velger det beste paret der på kommer før av, så det
+ * blir riktig også når bussen er innom samme sted to ganger. Finnes ingen slik del: rett strek.
+ */
+export function kuttLinje(linje: LngLat[], fra: LngLat, til: LngLat): LngLat[] {
+  let på = 0;
+  let påAvstand = Infinity;
+  let best = { sum: Infinity, på: 0, av: 0 };
+  linje.forEach((p, i) => {
+    if (i > 0) {
+      const sum = påAvstand + avstand(p, til);
+      if (sum < best.sum) best = { sum, på, av: i };
+    }
+    const d = avstand(p, fra);
+    if (d <= påAvstand) {
+      på = i;
+      påAvstand = d;
+    }
+  });
+  return best.sum <= MAKS_AVVIK ? [fra, ...linje.slice(best.på, best.av + 1), til] : [fra, til];
 }
 
 export type Rolle = 'på' | 'bytte' | 'av';

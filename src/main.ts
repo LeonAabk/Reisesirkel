@@ -9,6 +9,7 @@ import { MAX_ZOOM, MIN_ZOOM, OMRADE, START, START_ZOOM } from './omrade';
 import { erStøy, velgStil } from './kartstil';
 import { Sirkler } from './sirkellag';
 import { hentHoldeplasser, inni, type Holdeplass } from './holdeplasser';
+import { medVeilinjer } from './direkte';
 import { hentReiser, type Reise } from './reiser';
 import { Avgangsliste } from './avgangsliste';
 import { Holdeplasslag } from './holdeplasslag';
@@ -182,7 +183,9 @@ const ark = new Ark(panel);
 const rutelag = new Rutelag(kart, () => mørkModus.matches);
 
 // Trykk på en avgang: vis ruten og zoom til den. Listen legger seg ned så kartet synes.
+let valgtId: string | null = null;
 avgangsliste.vedValg((r) => {
+  valgtId = r?.id ?? null;
   if (!r) {
     rutelag.skjul();
     return;
@@ -190,6 +193,13 @@ avgangsliste.vedValg((r) => {
   rutelag.vis(r);
   ark.sett('liten');
   visBeggeSirkler(true, ruteRamme(r));
+  if (!r.etapper.some((e) => e.turId)) return;
+  // Vis veien bussen kjører så snart den er hentet, hvis reisen fortsatt er valgt.
+  medVeilinjer(r).then((full) => {
+    if (valgtId !== r.id || full === r) return;
+    rutelag.vis(full);
+    visBeggeSirkler(true, ruteRamme(full));
+  });
 });
 const OPPDATER_HVERT = 30_000;
 let holdeplasser: Holdeplass[] | null = null;

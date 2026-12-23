@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dekodLinje, ruteData, ruteRamme, samletRamme } from '../src/rute';
+import { dekodLinje, kuttLinje, ruteData, ruteRamme, samletRamme } from '../src/rute';
 import type { Reise } from '../src/reiser';
 
 describe('dekodLinje', () => {
@@ -53,5 +53,25 @@ describe('samletRamme', () => {
       [10.9, 60.7],
       [11.1, 60.9],
     ]);
+  });
+});
+
+describe('kuttLinje', () => {
+  const vei: [number, number][] = [[11, 60], [11.01, 60], [11.02, 60], [11.03, 60], [11.04, 60]];
+
+  it('tar delen mellom stoppene, med stoppene som endepunkter', () => {
+    expect(kuttLinje(vei, [11.01, 60.0001], [11.03, 60.0001])).toEqual([[11.01, 60.0001], [11.01, 60], [11.02, 60], [11.03, 60], [11.03, 60.0001]]);
+  });
+
+  it('gir rett strek når linjen er tom, går feil vei eller ligger langt unna', () => {
+    expect(kuttLinje([], [11.01, 60], [11.03, 60])).toEqual([[11.01, 60], [11.03, 60]]);
+    expect(kuttLinje(vei, [11.03, 60], [11.01, 60])).toEqual([[11.03, 60], [11.01, 60]]);
+    expect(kuttLinje(vei, [11.01, 61], [11.03, 61])).toEqual([[11.01, 61], [11.03, 61]]);
+  });
+
+  it('følger bussen når den er innom samme sted to ganger', () => {
+    // Forbi av-stoppet først, så på-stoppet, og så tilbake til av-stoppet.
+    const sløyfe: [number, number][] = [[11.03, 60], [11.01, 60], [11.02, 60.01], [11.03, 60]];
+    expect(kuttLinje(sløyfe, [11.01, 60], [11.03, 60])).toContainEqual([11.02, 60.01]);
   });
 });

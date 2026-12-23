@@ -1,6 +1,8 @@
+import { graphql, type Henter } from './entur';
 import { norskTekst, SØKEVINDU_MIN, stoppLyserOpp, type Avvik } from './felles';
 import type { LngLat } from './omrade';
 import type { Reise, Utvalg } from './reiser';
+import { dekodLinje, kuttLinje } from './rute';
 import { avstand, type Sirkel } from './sirkel';
 
 // Reisesøket til Entur velger ut de «beste» reisene. For å få med alle direkte avganger
@@ -121,4 +123,22 @@ function tilReise(på: EnturAvgang, av: EnturAnkomst): Reise {
     // Veien bussen kjører hentes først når reisen velges.
     etapper: [{ ...linje, fra: { navn: fra, punkt: punkt(på) }, til: { navn: til, punkt: punkt(av) }, linje: [punkt(på), punkt(av)], turId: id }],
   };
+}
+
+const VEI_SPØRRING = 'query ($tur: String!) { serviceJourney(id: $tur) { pointsOnLink { points } } }';
+
+/** Henter veien bussen kjører for etappene som bare har en rett strek. Feiler det, beholdes streken. */
+export async function medVeilinjer(r: Reise, hent: Henter = fetch): Promise<Reise> {
+  try {
+    const etapper = await Promise.all(
+      r.etapper.map(async ({ turId, ...e }) => {
+        if (!turId) return e;
+        const data = await graphql<{ serviceJourney: { pointsOnLink: { points: string } | null } | null }>(VEI_SPØRRING, { tur: turId }, hent);
+        return { ...e, linje: kuttLinje(dekodLinje(data.serviceJourney?.pointsOnLink?.points ?? ''), e.fra.punkt, e.til.punkt) };
+      }),
+    );
+    return { ...r, etapper };
+  } catch {
+    return r;
+  }
 }

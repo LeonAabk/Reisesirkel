@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import ekte from './fixtures/hamar-brumunddal-kall.json';
-import { DIREKTE_FELT, direkteVariabler, kobleDirekte, type EnturAnkomst, type EnturAvgang } from '../src/direkte';
+import { DIREKTE_FELT, direkteVariabler, kobleDirekte, medVeilinjer, type EnturAnkomst, type EnturAvgang } from '../src/direkte';
 import type { Utvalg } from '../src/reiser';
 
 const u: Utvalg = {
@@ -133,5 +133,23 @@ describe('direkteVariabler', () => {
   it('sender alle variablene feltene bruker', () => {
     const brukt = new Set([...DIREKTE_FELT.matchAll(/\$(\w+)/g)].map((m) => m[1]));
     expect([...brukt].sort()).toEqual(Object.keys(direkteVariabler(u)).sort());
+  });
+});
+
+describe('medVeilinjer', () => {
+  const [reise] = koble([avgang(stopp('A1', -120.2, 38.5), 3, kl('10:00'))], [ankomst(stopp('B1', -120.95, 40.7), 9, kl('10:25'))]);
+
+  it('bytter ut den rette streken med veien fra Entur', async () => {
+    const svar = { data: { serviceJourney: { pointsOnLink: { points: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' } } } };
+    const hent = vi.fn(async (..._: Parameters<typeof fetch>) => new Response(JSON.stringify(svar)));
+    const full = await medVeilinjer(reise, hent);
+    expect(JSON.parse(String(hent.mock.calls[0][1]?.body)).variables).toEqual({ tur: 'T1' });
+    expect(full.id).toBe(reise.id);
+    expect(full.etapper[0].linje).toEqual([[-120.2, 38.5], [-120.2, 38.5], [-120.95, 40.7], [-120.95, 40.7]]);
+    expect(full.etapper[0].turId).toBeUndefined();
+  });
+
+  it('gir reisen uendret når Entur feiler', async () => {
+    expect(await medVeilinjer(reise, async () => new Response('', { status: 500 }))).toBe(reise);
   });
 });
