@@ -142,9 +142,9 @@ function tilEtappe(l: EnturEtappe): Etappe {
  * Gjør Entur-turene om til reiser. Bare turer med buss/tog/båt der man går på
  * et stopp som lyser opp i A og av på et som lyser opp i B tas med, sortert etter
  * når de går. Turer der bare den ene enden er like utenfor sin sirkel
- * blir til tips («gjør sirkelen større»).
+ * blir til tips («gjør sirkelen større»), hvis de ikke er i `alleredeMed` (listen).
  */
-export function tolkReiser(turer: EnturTur[], u: Utvalg): { reiser: Reise[]; utenfor: Tips[] } {
+export function tolkReiser(turer: EnturTur[], u: Utvalg, alleredeMed: Set<string> = new Set()): { reiser: Reise[]; utenfor: Tips[] } {
   const reiser: Reise[] = [];
   const tips = new Map<string, Tips>();
   for (const tur of turer) {
@@ -154,7 +154,8 @@ export function tolkReiser(turer: EnturTur[], u: Utvalg): { reiser: Reise[]; ute
     const siste = kjøring[kjøring.length - 1];
     const fraOk = lyserOpp(første.fromPlace, u.idsA);
     const tilOk = lyserOpp(siste.toPlace, u.idsB);
-    if (fraOk !== tilOk) {
+    const id = kjøring.map((l) => l.serviceJourney?.id ?? `${l.line!.publicCode}@${l.aimedStartTime}`).join('+');
+    if (fraOk !== tilOk && !alleredeMed.has(id)) {
       const [sirkel, sted, s] = fraOk ? (['B', siste.toPlace, u.b] as const) : (['A', første.fromPlace, u.a] as const);
       const m = meterUtenfor(s, sted);
       if (m <= TIPS_METER) {
@@ -181,7 +182,7 @@ export function tolkReiser(turer: EnturTur[], u: Utvalg): { reiser: Reise[]; ute
       innstilt: kjøring.some((l) => l.fromEstimatedCall?.cancellation),
       sanntid: første.realtime,
       avvik,
-      id: kjøring.map((l) => l.serviceJourney?.id ?? `${l.line!.publicCode}@${l.aimedStartTime}`).join('+'),
+      id,
       etapper: kjøring.map(tilEtappe),
     });
   }
@@ -200,13 +201,14 @@ const etterAvgang = (x: Reise, y: Reise) => x.avgang.getTime() - y.avgang.getTim
 /**
  * Slår sammen reisene fra Enturs reisesøk (også med bytte) og alle de direkte avgangene.
  * Er samme tur i begge, beholdes søkets versjon, som har ruten. Har søket valgt et annet
- * stopp enn det nærmest midten av sirkelen, brukes den direkte.
+ * stopp enn det nærmest midten av sirkelen, brukes den direkte. Det samme gjelder når bare
+ * den direkte vet at stoppet i B er innstilt.
  */
 export function slåSammen(fraSøk: Reise[], direkte: Reise[]): Reise[] {
   const reiser = new Map(fraSøk.map((r) => [r.id, r]));
   for (const d of direkte) {
     const s = reiser.get(d.id);
-    if (!s || s.fra !== d.fra || s.til !== d.til) reiser.set(d.id, d);
+    if (!s || s.fra !== d.fra || s.til !== d.til || (d.innstilt && !s.innstilt)) reiser.set(d.id, d);
   }
   return [...reiser.values()].sort(etterAvgang);
 }
@@ -223,8 +225,9 @@ interface EnturSvar {
 
 export async function hentReiser(u: Utvalg, hent: Henter = fetch) {
   const data = await graphql<EnturSvar>(REISE_SPØRRING, alleVariabler(u), hent);
-  const { reiser, utenfor } = tolkReiser(data.trip.tripPatterns, u);
-  return { reiser: slåSammen(reiser, kobleDirekte(data.avganger, data.ankomster, u)), utenfor };
+  const direkte = kobleDirekte(data.avganger, data.ankomster, u);
+  const { reiser, utenfor } = tolkReiser(data.trip.tripPatterns, u, new Set(direkte.map((d) => d.id)));
+  return { reiser: slåSammen(reiser, direkte), utenfor };
 }
 
 // ---------- Tekster ----------

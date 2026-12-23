@@ -34,7 +34,7 @@ export interface EnturAnkomst extends EnturKall {
 /** Et stopp er null når det er lagt ned hos Entur. */
 export type EnturStoppKall<T> = { estimatedCalls: T[] } | null;
 
-const ANTALL_KALL = 200; // per stopp. Hamar skysstasjon har ca. 150 på 4 timer i rushet.
+const ANTALL_KALL = 300; // per stopp. Hamar skysstasjon har ca. 150 på 4 timer i rushet.
 const ANKOMST_EKSTRA_MIN = 60; // en buss som går helt på slutten av vinduet, må rekke frem
 
 const KALL = 'date realtime cancellation stopPositionInPattern quay { latitude longitude stopPlace { id name parent { id } } }';

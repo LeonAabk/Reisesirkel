@@ -118,6 +118,12 @@ describe('slåSammen', () => {
     expect(kilder(slåSammen([lag('1', 'Y', 5, 9, 'søk')], [lag('1', 'X', 5, 9, 'koblet')]))).toEqual(['1:koblet']);
   });
 
+  it('viser turen som innstilt når bare den koblede vet at stoppet i B er innstilt', () => {
+    const søk = { ...lag('1', 'X', 5, 9, 'søk'), innstilt: false };
+    const koblet = { ...lag('1', 'X', 5, 9, 'koblet'), innstilt: true };
+    expect(slåSammen([søk], [koblet])[0].innstilt).toBe(true);
+  });
+
   it('sorterer etter avgang, og så etter ankomst', () => {
     const r = slåSammen([lag('sen', 'X', 7, 8, ''), lag('treg', 'X', 5, 30, '')], [lag('rask', 'X', 5, 10, '')]);
     expect(r.map((x) => x.id)).toEqual(['rask', 'treg', 'sen']);
@@ -156,6 +162,14 @@ describe('tolkReiser', () => {
     const { reiser, utenfor } = tolkReiser(turer, utvalg);
     expect(reiser).toHaveLength(1);
     expect(utenfor).toEqual([{ navn: 'Vikingskipet', sirkel: 'A', meterUtenfor: 150, antall: 2 }]);
+  });
+
+  it('tipser ikke om en tur som allerede står i listen fra et stopp inni sirkelen', () => {
+    const turer = [
+      { legs: [etappe(LIKE_UTENFOR, BRUMUNDDAL, '100', kl8(5), kl8(40), { serviceJourney: { id: 'SJ:1' } })] },
+      { legs: [etappe(LIKE_UTENFOR, BRUMUNDDAL, '100', kl8(35), kl8(59), { serviceJourney: { id: 'SJ:2' } })] },
+    ];
+    expect(tolkReiser(turer, utvalg, new Set(['SJ:1'])).utenfor).toMatchObject([{ antall: 1 }]);
   });
 
   it('teller bytter, sorterer etter avgang og finner forsinkelse, innstilling og avvik', () => {
