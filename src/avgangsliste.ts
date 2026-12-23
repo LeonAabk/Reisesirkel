@@ -1,6 +1,8 @@
 import { ArrowRight, Bus, createElement, Info, Ship, TrainFront, TriangleAlert, type IconNode } from 'lucide';
 import { delOpp, framme, gåTid, rekker, type ReiseMedGange } from './gange';
 import { forsinkelseTekst, kl, kommende, nesteAvgangTekst, når, tipsTekst, varighet, type Reise, type Tips } from './reiser';
+import type { Plan } from './tidspunkt';
+import type { Tidsvelger } from './tidsvelger';
 
 const IKON: Record<string, IconNode> = { bus: Bus, coach: Bus, rail: TrainFront, water: Ship };
 
@@ -17,6 +19,11 @@ function tekst(tag: string, klasse: string, innhold: string) {
   return el;
 }
 
+function ingenTekst(plan: Plan | null): string {
+  if (!plan) return 'Ingen avganger de neste 4 timene';
+  return plan.modus === 'framme' ? `Ingen avganger er framme innen kl. ${kl(plan.tid)}` : `Ingen avganger de 4 timene etter kl. ${kl(plan.tid)}`;
+}
+
 const storForbokstav = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 export type Velger = (r: Reise | null) => void;
@@ -25,7 +32,7 @@ export type Status =
   | { type: 'laster' }
   | { type: 'mangler-stopp'; hvilke: string }
   | { type: 'feil' }
-  | { type: 'reiser'; reiser: ReiseMedGange[]; utenfor: Tips[]; oppdatert: Date };
+  | { type: 'reiser'; reiser: ReiseMedGange[]; utenfor: Tips[]; oppdatert: Date; plan: Plan | null };
 
 /** Avgangslisten nederst på skjermen. */
 export class Avgangsliste {
@@ -36,14 +43,18 @@ export class Avgangsliste {
   private valgt: string | null = null;
   private velgere: Velger[] = [];
 
-  constructor(private rot: HTMLElement) {
+  constructor(private rot: HTMLElement, tidsvelger: Tidsvelger) {
     this.hode = document.createElement('div');
     this.hode.className = 'avganger-hode';
     this.liste = document.createElement('ol');
     this.liste.className = 'avganger-liste';
     this.tips = document.createElement('div');
     this.tips.className = 'tips';
-    rot.replaceChildren(this.hode, this.liste, this.tips);
+    // Valget av tidspunkt ligger utenfor hodet, så det ikke tegnes på nytt mens man bruker det.
+    const topp = document.createElement('div');
+    topp.className = 'avganger-topp';
+    topp.append(this.hode, tidsvelger.valg);
+    rot.replaceChildren(topp, tidsvelger.rad, this.liste, this.tips);
   }
 
   vis(status: Status) {
@@ -90,18 +101,18 @@ export class Avgangsliste {
       return;
     }
 
-    const { rekker: reiser, forSent } = delOpp(kommende(s.reiser, nå) as ReiseMedGange[], nå);
-    const neste = nesteAvgangTekst(reiser, nå);
-    const ingen = forSent.length ? 'Ingen avganger du rekker' : 'Ingen avganger de neste 4 timene';
+    const { rekker: reiser, forSent } = delOpp(kommende(s.reiser, nå) as ReiseMedGange[], nå, s.plan?.modus === 'framme');
+    const neste = s.plan ? null : nesteAvgangTekst(reiser, nå);
+    const ingen = forSent.length ? 'Ingen avganger du rekker' : ingenTekst(s.plan);
     this.hode.replaceChildren(
       tekst('h2', 'tittel', neste ?? (reiser.length ? 'Avganger' : ingen)),
       tekst('p', 'hint', `Oppdatert kl. ${kl(s.oppdatert)}`),
     );
-    for (const r of reiser) this.liste.append(this.rad(r, nå));
+    for (const r of reiser) this.liste.append(this.rad(r, nå, s.plan));
     // Gangtiden er et anslag, så de man neppe rekker skjules ikke, men står nederst.
     if (forSent.length) {
       const skille = tekst('li', 'skille', 'For kort tid til å gå');
-      this.liste.append(skille, ...forSent.map((r) => this.rad(r, nå)));
+      this.liste.append(skille, ...forSent.map((r) => this.rad(r, nå, s.plan)));
     }
 
     // Avganger fra stopp like utenfor sirklene: si fra i stedet for å skjule dem stille.
@@ -112,7 +123,9 @@ export class Avgangsliste {
     }
   }
 
-  private rad(r: ReiseMedGange, nå: Date) {
+  private rad(r: ReiseMedGange, nå: Date, plan: Plan | null) {
+    // Planlegger man, er klokkeslettet det man vil vite, ikke «om 40 min».
+    const gå = plan ? `kl. ${kl(gåTid(r))}` : når(gåTid(r), nå);
     const forSent = !rekker(r, nå);
     const li = document.createElement('li');
     const knapp = document.createElement('button');
@@ -126,7 +139,7 @@ export class Avgangsliste {
     const tid = document.createElement('span');
     tid.className = 'tid';
     // Øverst står det man skal gjøre: når man må gå. Når bussen går, står under.
-    const hovedtid = r.innstilt ? kl(r.planlagtAvgang) : forSent ? storForbokstav(når(r.avgang, nå)) : `Gå ${når(gåTid(r), nå)}`;
+    const hovedtid = r.innstilt ? kl(r.planlagtAvgang) : forSent ? storForbokstav(når(r.avgang, nå)) : `Gå ${gå}`;
     tid.append(tekst('span', 'når', hovedtid));
     if (!r.innstilt) tid.append(tekst('span', 'klokke', `Avgang ${kl(r.avgang)}`));
     const avvikTid = forsinkelseTekst(r);
@@ -164,7 +177,7 @@ export class Avgangsliste {
       [
         r.linjer.map((l) => l.kode).join(' og så '),
         r.innstilt ? `innstilt, skulle gått ${kl(r.planlagtAvgang)}` : `går ${når(r.avgang, nå)}, klokken ${kl(r.avgang)}`,
-        r.innstilt ? '' : forSent ? `du rekker den neppe, det er ca. ${r.gangFra} min gange` : `gå ${når(gåTid(r), nå)}, ca. ${r.gangFra} min gange`,
+        r.innstilt ? '' : forSent ? `du rekker den neppe, det er ca. ${r.gangFra} min gange` : `gå ${gå}, ca. ${r.gangFra} min gange`,
         avvikTid && !r.innstilt ? avvikTid : '',
         `fra ${r.fra} til ${r.til}`,
         varighet(r.avgang, r.ankomst),

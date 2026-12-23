@@ -4,6 +4,7 @@ import type { LngLat } from './omrade';
 import type { Reise, Utvalg } from './reiser';
 import { dekodLinje, kuttLinje } from './rute';
 import { avstand, type Sirkel } from './sirkel';
+import { søkStart, type Plan } from './tidspunkt';
 
 // Reisesøket til Entur velger ut de «beste» reisene. For å få med alle direkte avganger
 // henter vi alt som går fra stoppene i A og alt som kommer til stoppene i B, og kobler
@@ -41,21 +42,22 @@ const KALL = 'date realtime cancellation stopPositionInPattern quay { latitude l
 
 export const DIREKTE_FELT = `
   avganger: stopPlaces(ids: $idsA) {
-    estimatedCalls(timeRange: $sekunderA, numberOfDepartures: $antallKall, arrivalDeparture: departures, includeCancelledTrips: true) {
+    estimatedCalls(startTime: $start, timeRange: $sekunderA, numberOfDepartures: $antallKall, arrivalDeparture: departures, includeCancelledTrips: true) {
       ${KALL} forBoarding aimedDepartureTime expectedDepartureTime
       serviceJourney { id line { publicCode transportMode } }
       situations { summary { value language } }
     }
   }
   ankomster: stopPlaces(ids: $idsB) {
-    estimatedCalls(timeRange: $sekunderB, numberOfDepartures: $antallKall, arrivalDeparture: arrivals, includeCancelledTrips: true) {
+    estimatedCalls(startTime: $start, timeRange: $sekunderB, numberOfDepartures: $antallKall, arrivalDeparture: arrivals, includeCancelledTrips: true) {
       ${KALL} forAlighting expectedArrivalTime
       serviceJourney { id }
     }
   }`;
 
-export function direkteVariabler(u: Utvalg) {
+export function direkteVariabler(u: Utvalg, plan: Plan | null = null) {
   return {
+    start: søkStart(plan), // uten plan utelates den, og da gjelder nå
     idsA: [...u.idsA],
     idsB: [...u.idsB],
     sekunderA: SØKEVINDU_MIN * 60,

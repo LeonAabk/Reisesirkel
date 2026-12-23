@@ -12,6 +12,8 @@ import { hentHoldeplasser, inni, type Holdeplass } from './holdeplasser';
 import { medVeilinjer } from './direkte';
 import { hentReiser, type Reise } from './reiser';
 import { Avgangsliste } from './avgangsliste';
+import { Tidsvelger } from './tidsvelger';
+import { trengerSanntid, type Plan } from './tidspunkt';
 import { Holdeplasslag } from './holdeplasslag';
 import { hentSisteSirkler, lagreSisteSirkler } from './lagring';
 import { delLenke, lagLenke, lesLenke } from './deling';
@@ -211,7 +213,13 @@ sirkler.vedBrukerflytt(skjulHjelp);
 // ---------- Avganger ----------
 
 const panel = document.getElementById('avganger')!;
-const avgangsliste = new Avgangsliste(document.getElementById('avganger-innhold')!);
+let plan: Plan | null = null; // null = nå. Lagres ikke, så siden åpner aldri med et gammelt tidspunkt.
+const tidsvelger = new Tidsvelger((p) => {
+  plan = p;
+  forespørsel++; // et svar som er på vei, gjelder det gamle tidspunktet
+  nyttSøk();
+});
+const avgangsliste = new Avgangsliste(document.getElementById('avganger-innhold')!, tidsvelger);
 const ark = new Ark(panel);
 const rutelag = new Rutelag(kart, () => mørkModus.matches);
 
@@ -255,12 +263,13 @@ async function oppdaterAvganger() {
     return;
   }
   const denne = ++forespørsel;
+  const brukt = plan;
   if (!sisteReiser) avgangsliste.vis({ type: 'laster' });
   try {
-    const { reiser, utenfor } = await hentReiser({ a, b, idsA, idsB });
+    const { reiser, utenfor } = await hentReiser({ a, b, idsA, idsB }, fetch, plan);
     if (denne !== forespørsel) return; // sirklene er flyttet siden, et nyere svar kommer
     sisteReiser = reiser;
-    avgangsliste.vis({ type: 'reiser', reiser, utenfor, oppdatert: new Date() });
+    avgangsliste.vis({ type: 'reiser', reiser, utenfor, oppdatert: new Date(), plan: brukt });
   } catch {
     if (denne !== forespørsel) return;
     // Har vi avganger fra før, beholder vi dem til neste forsøk.
@@ -268,20 +277,25 @@ async function oppdaterAvganger() {
   }
 }
 
-// Når sirklene flyttes, venter vi til man har sluppet før vi spør Entur.
-sirkler.vedEndring(() => {
+/** Sirklene eller tidspunktet er endret: glem de gamle avgangene og spør på nytt. */
+function nyttSøk(vent = 0) {
   avgangsliste.velg(null);
   sisteReiser = null;
   window.clearTimeout(ventetid);
-  ventetid = window.setTimeout(oppdaterAvganger, 600);
-});
+  ventetid = window.setTimeout(oppdaterAvganger, vent);
+}
+
+// Når sirklene flyttes, venter vi til man har sluppet før vi spør Entur.
+sirkler.vedEndring(() => nyttSøk(600));
 
 window.setInterval(() => {
-  if (document.visibilityState === 'visible') oppdaterAvganger();
+  if (document.visibilityState === 'visible' && trengerSanntid(plan, new Date())) oppdaterAvganger();
 }, OPPDATER_HVERT);
-window.setInterval(() => avgangsliste.tegn(), 15_000);
+window.setInterval(() => {
+  if (!tidsvelger.sjekkUtløpt()) avgangsliste.tegn();
+}, 15_000);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') oppdaterAvganger();
+  if (document.visibilityState === 'visible' && !tidsvelger.sjekkUtløpt()) oppdaterAvganger();
 });
 
 // Kartet skal sentrere i den delen som ikke dekkes av listen:

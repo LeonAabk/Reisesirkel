@@ -446,12 +446,45 @@ body {
   }
 }
 
-.avganger-hode {
+.avganger-topp {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
   margin-bottom: 6px;
+}
+
+.avganger-hode {
+  flex: 1;
+  min-width: 0;
+}
+
+.tidsvalg,
+.tidsrad > * {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #a8a29e;
+  border-radius: 8px;
+  background: #fff;
+  color: #1c1917;
+  font: inherit;
+  font-size: 16px; /* under 16 px zoomer iPhone inn */
+}
+
+.tidsvalg {
+  flex: none;
+  font-weight: 600;
+}
+
+.tidsrad {
+  display: grid;
+  grid-template-columns: 1fr 8.75rem; /* plass til AM/PM */
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tidsrad[hidden] {
+  display: none;
 }
 
 .avganger-hode .tittel {
@@ -730,6 +763,13 @@ body {
   .reiseskjema .slett {
     color: #fca5a5;
     border-color: transparent;
+  }
+  .tidsvalg,
+  .tidsrad > * {
+    border-color: #57534e;
+    background: #292524;
+    color: #f5f5f4;
+    color-scheme: dark;
   }
   .avganger-hode .hint,
   .avgang .klokke,

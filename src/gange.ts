@@ -66,10 +66,14 @@ export function rekker(r: ReiseMedGange, nå: Date): boolean {
   return gåTid(r).getTime() >= nå.getTime() - SLINGRING;
 }
 
-/** De man rekker, sortert etter når man må gå, og resten for seg selv, sortert etter avgang. */
-export function delOpp(reiser: ReiseMedGange[], nå: Date) {
+/**
+ * De man rekker, sortert etter når man må gå, og resten for seg selv, sortert etter avgang.
+ * Skal man være framme til et tidspunkt, er den siste man kan ta mest nyttig, så da står den først.
+ */
+export function delOpp(reiser: ReiseMedGange[], nå: Date, sisteFørst = false) {
+  const vei = sisteFørst ? -1 : 1;
   return {
-    rekker: reiser.filter((r) => rekker(r, nå)).sort((x, y) => gåTid(x).getTime() - gåTid(y).getTime() || x.ankomst.getTime() - y.ankomst.getTime()),
+    rekker: reiser.filter((r) => rekker(r, nå)).sort((x, y) => vei * (gåTid(x).getTime() - gåTid(y).getTime()) || x.ankomst.getTime() - y.ankomst.getTime()),
     forSent: reiser.filter((r) => !rekker(r, nå)),
   };
 }

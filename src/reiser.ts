@@ -5,6 +5,7 @@ import { norskTekst, SØKEVINDU_MIN, stoppLyserOpp } from './felles';
 import type { LngLat } from './omrade';
 import { avstand, gangMinutter, type Sirkel } from './sirkel';
 import { dekodLinje } from './rute';
+import { passer, type Plan } from './tidspunkt';
 
 export interface Linje {
   kode: string; // f.eks. B23, R10
@@ -83,8 +84,9 @@ const ANTALL = 12;
 
 // GraphQL-navn kan bare ha a–z, A–Z, 0–9 og _.
 export const REISE_SPØRRING = `query ($fra: Location!, $til: Location!, $antall: Int!, $vindu: Int!, $gang: Duration!,
-    $idsA: [String]!, $idsB: [String]!, $sekunderA: Int!, $sekunderB: Int!, $antallKall: Int!) {
-  trip(from: $fra, to: $til, numTripPatterns: $antall, searchWindow: $vindu, maximumTransfers: 1,
+    $idsA: [String]!, $idsB: [String]!, $sekunderA: Int!, $sekunderB: Int!, $antallKall: Int!,
+    $tid: DateTime, $arriveBy: Boolean, $start: DateTime) {
+  trip(from: $fra, to: $til, dateTime: $tid, arriveBy: $arriveBy, numTripPatterns: $antall, searchWindow: $vindu, maximumTransfers: 1,
        includeRealtimeCancellations: true,
        modes: { accessMode: foot, egressMode: foot, directMode: null },
        maxAccessEgressDurationForMode: [{ streetMode: foot, duration: $gang }]) {
@@ -109,14 +111,14 @@ export const TIPS_METER = 500;
 /** Variablene til søket: fra midten av A til midten av B. */
 const MAKS_GANG_MIN = 45;
 
-export function søkVariabler(a: Sirkel, b: Sirkel) {
+export function søkVariabler(a: Sirkel, b: Sirkel, plan: Plan | null = null) {
   const sted = ([lng, lat]: LngLat) => ({ coordinates: { latitude: lat, longitude: lng } });
   // Entur regner gange langs veiene og legger på tid for å gå på, så grensen er romslig.
   // Den rekker også stopp opptil TIPS_METER utenfor, så vi kan tipse om dem.
   // Reiser fra stopp utenfor sirklene tas uansett ut av listen i tolkReiser.
   // Entur avviser hele søket hvis vi ber om mer enn 45 min gange, så det er taket.
   const gang = Math.min(MAKS_GANG_MIN, Math.max(10, Math.ceil(gangMinutter(Math.max(a.radius, b.radius) + TIPS_METER) * 1.5) + 3));
-  return { fra: sted(a.senter), til: sted(b.senter), antall: ANTALL, vindu: SØKEVINDU_MIN, gang: `PT${gang}M` };
+  return { fra: sted(a.senter), til: sted(b.senter), antall: ANTALL, vindu: SØKEVINDU_MIN, gang: `PT${gang}M`, tid: plan?.tid.toISOString(), arriveBy: plan?.modus === 'framme' };
 }
 
 const lyserOpp = (p: EnturSted, ids: Set<string>) => stoppLyserOpp(p.quay?.stopPlace, ids);
@@ -214,8 +216,8 @@ export function slåSammen(fraSøk: Reise[], direkte: Reise[]): Reise[] {
   return [...reiser.values()].sort(etterAvgang);
 }
 
-export function alleVariabler(u: Utvalg) {
-  return { ...søkVariabler(u.a, u.b), ...direkteVariabler(u) };
+export function alleVariabler(u: Utvalg, plan: Plan | null = null) {
+  return { ...søkVariabler(u.a, u.b, plan), ...direkteVariabler(u, plan) };
 }
 
 interface EnturSvar {
@@ -224,12 +226,12 @@ interface EnturSvar {
   ankomster: EnturStoppKall<EnturAnkomst>[];
 }
 
-export async function hentReiser(u: Utvalg, hent: Henter = fetch) {
-  const data = await graphql<EnturSvar>(REISE_SPØRRING, alleVariabler(u), hent);
+export async function hentReiser(u: Utvalg, hent: Henter = fetch, plan: Plan | null = null) {
+  const data = await graphql<EnturSvar>(REISE_SPØRRING, alleVariabler(u, plan), hent);
   const direkte = kobleDirekte(data.avganger, data.ankomster, u);
   const { reiser, utenfor } = tolkReiser(data.trip.tripPatterns, u, new Set(direkte.map((d) => d.id)));
   const målt = gangFraSøk(data.trip.tripPatterns);
-  return { reiser: slåSammen(reiser, direkte).map((r) => medGange(r, u, målt)), utenfor };
+  return { reiser: slåSammen(reiser, direkte).map((r) => medGange(r, u, målt)).filter((r) => passer(r, plan)), utenfor };
 }
 
 // ---------- Tekster ----------
