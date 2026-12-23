@@ -1,3 +1,4 @@
+import { DIREKTE_FELT, direkteVariabler, kobleDirekte, type EnturAnkomst, type EnturAvgang, type EnturStoppKall } from './direkte';
 import { graphql, type Henter } from './entur';
 import { norskTekst, SØKEVINDU_MIN, stoppLyserOpp } from './felles';
 import type { LngLat } from './omrade';
@@ -80,7 +81,8 @@ export interface EnturTur {
 const ANTALL = 12;
 
 // GraphQL-navn kan bare ha a–z, A–Z, 0–9 og _.
-export const REISE_SPØRRING = `query ($fra: Location!, $til: Location!, $antall: Int!, $vindu: Int!, $gang: Duration!) {
+export const REISE_SPØRRING = `query ($fra: Location!, $til: Location!, $antall: Int!, $vindu: Int!, $gang: Duration!,
+    $idsA: [String]!, $idsB: [String]!, $sekunderA: Int!, $sekunderB: Int!, $antallKall: Int!) {
   trip(from: $fra, to: $til, numTripPatterns: $antall, searchWindow: $vindu, maximumTransfers: 1,
        includeRealtimeCancellations: true,
        modes: { accessMode: foot, egressMode: foot, directMode: null },
@@ -97,7 +99,7 @@ export const REISE_SPØRRING = `query ($fra: Location!, $til: Location!, $antall
         situations { summary { value language } }
       }
     }
-  }
+  }${DIREKTE_FELT}
 }`;
 
 // Hvor langt utenfor en sirkel vi ser etter avganger å tipse om.
@@ -139,7 +141,7 @@ function tilEtappe(l: EnturEtappe): Etappe {
 /**
  * Gjør Entur-turene om til reiser. Bare turer med buss/tog/båt der man går på
  * et stopp som lyser opp i A og av på et som lyser opp i B tas med, sortert etter
- * når man er fremme. Turer der bare den ene enden er like utenfor sin sirkel
+ * når de går. Turer der bare den ene enden er like utenfor sin sirkel
  * blir til tips («gjør sirkelen større»).
  */
 export function tolkReiser(turer: EnturTur[], u: Utvalg): { reiser: Reise[]; utenfor: Tips[] } {
@@ -183,7 +185,7 @@ export function tolkReiser(turer: EnturTur[], u: Utvalg): { reiser: Reise[]; ute
       etapper: kjøring.map(tilEtappe),
     });
   }
-  reiser.sort((x, y) => x.ankomst.getTime() - y.ankomst.getTime() || x.avgang.getTime() - y.avgang.getTime());
+  reiser.sort(etterAvgang);
   const utenfor = [...tips.values()].sort((x, y) => x.meterUtenfor - y.meterUtenfor);
   return { reiser, utenfor };
 }
@@ -193,9 +195,36 @@ export function kommende(reiser: Reise[], nå: Date): Reise[] {
   return reiser.filter((r) => r.avgang.getTime() >= nå.getTime() - 30_000);
 }
 
+const etterAvgang = (x: Reise, y: Reise) => x.avgang.getTime() - y.avgang.getTime() || x.ankomst.getTime() - y.ankomst.getTime();
+
+/**
+ * Slår sammen reisene fra Enturs reisesøk (også med bytte) og alle de direkte avgangene.
+ * Er samme tur i begge, beholdes søkets versjon, som har ruten. Har søket valgt et annet
+ * stopp enn det nærmest midten av sirkelen, brukes den direkte.
+ */
+export function slåSammen(fraSøk: Reise[], direkte: Reise[]): Reise[] {
+  const reiser = new Map(fraSøk.map((r) => [r.id, r]));
+  for (const d of direkte) {
+    const s = reiser.get(d.id);
+    if (!s || s.fra !== d.fra || s.til !== d.til) reiser.set(d.id, d);
+  }
+  return [...reiser.values()].sort(etterAvgang);
+}
+
+export function alleVariabler(u: Utvalg) {
+  return { ...søkVariabler(u.a, u.b), ...direkteVariabler(u) };
+}
+
+interface EnturSvar {
+  trip: { tripPatterns: EnturTur[] };
+  avganger: EnturStoppKall<EnturAvgang>[];
+  ankomster: EnturStoppKall<EnturAnkomst>[];
+}
+
 export async function hentReiser(u: Utvalg, hent: Henter = fetch) {
-  const data = await graphql<{ trip: { tripPatterns: EnturTur[] } }>(REISE_SPØRRING, søkVariabler(u.a, u.b), hent);
-  return tolkReiser(data.trip.tripPatterns, u);
+  const data = await graphql<EnturSvar>(REISE_SPØRRING, alleVariabler(u), hent);
+  const { reiser, utenfor } = tolkReiser(data.trip.tripPatterns, u);
+  return { reiser: slåSammen(reiser, kobleDirekte(data.avganger, data.ankomster, u)), utenfor };
 }
 
 // ---------- Tekster ----------

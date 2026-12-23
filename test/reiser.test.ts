@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import ekte from './fixtures/hamar-brumunddal.json';
+import ekteKall from './fixtures/hamar-brumunddal-kall.json';
 import {
+  alleVariabler,
   forsinkelseTekst,
   hentReiser,
   kommende,
   nesteAvgangTekst,
   når,
   REISE_SPØRRING,
+  slåSammen,
   søkVariabler,
   tipsTekst,
   tolkReiser,
@@ -79,15 +82,45 @@ describe('søket', () => {
 
   it('har bare gyldige GraphQL-variabelnavn', () => {
     const navn = [...REISE_SPØRRING.matchAll(/\$([^\s:,)]+)/g)].map((m) => m[1]);
-    for (const n of [...navn, ...Object.keys(søkVariabler(A, B))]) expect(n).toMatch(/^[_A-Za-z][_0-9A-Za-z]*$/);
+    for (const n of [...navn, ...Object.keys(alleVariabler(utvalg))]) expect(n).toMatch(/^[_A-Za-z][_0-9A-Za-z]*$/);
+    expect([...new Set(navn)].sort()).toEqual(Object.keys(alleVariabler(utvalg)).sort());
   });
 
-  it('henter og tolker et ekte svar fra Entur', async () => {
-    const hent = vi.fn(async () => new Response(JSON.stringify(ekte))) as unknown as typeof fetch;
+  const svarMed = (kall: object) =>
+    vi.fn(async () => new Response(JSON.stringify({ data: { trip: ekte.data.trip, ...kall } }))) as unknown as typeof fetch;
+
+  it('viser både søkets reiser og de koblede avgangene med én forespørsel, sortert etter avgang', async () => {
+    const hent = svarMed(ekteKall);
     const { reiser } = await hentReiser(utvalg, hent);
+    expect(hent).toHaveBeenCalledTimes(1);
+    expect(reiser).toHaveLength(6 + 4);
+    const tider = reiser.map((r) => r.avgang.getTime());
+    expect(tider).toEqual([...tider].sort((x, y) => x - y));
+  });
+
+  it('gir søkets reiser alene når det ikke går noe fra stoppene', async () => {
+    const { reiser } = await hentReiser(utvalg, svarMed({ avganger: [{ estimatedCalls: [] }], ankomster: [] }));
     expect(reiser).toHaveLength(6);
     expect(reiser[0]).toMatchObject({ fra: 'Hamar skysstasjon', til: 'Brumunddal sentrum', bytter: 0, innstilt: false });
-    expect(reiser.map((r) => r.linjer[0].kode)).toEqual(['B26', 'B23', '100', 'B23', 'B26', '100']);
+  });
+});
+
+describe('slåSammen', () => {
+  const lag = (id: string, fra: string, avgang: number, ankomst: number, kilde: string) =>
+    ({ id, fra, til: 'T', avgang: new Date(avgang), ankomst: new Date(ankomst), avvik: [kilde] }) as unknown as Reise;
+  const kilder = (r: Reise[]) => r.map((x) => `${x.id}:${x.avvik[0]}`);
+
+  it('viser samme tur én gang, og beholder søkets versjon (med rute) når stoppene er de samme', () => {
+    expect(kilder(slåSammen([lag('1', 'X', 5, 9, 'søk')], [lag('1', 'X', 5, 9, 'koblet')]))).toEqual(['1:søk']);
+  });
+
+  it('bruker den koblede når Entur har valgt et annet stopp enn det nærmest midten', () => {
+    expect(kilder(slåSammen([lag('1', 'Y', 5, 9, 'søk')], [lag('1', 'X', 5, 9, 'koblet')]))).toEqual(['1:koblet']);
+  });
+
+  it('sorterer etter avgang, og så etter ankomst', () => {
+    const r = slåSammen([lag('sen', 'X', 7, 8, ''), lag('treg', 'X', 5, 30, '')], [lag('rask', 'X', 5, 10, '')]);
+    expect(r.map((x) => x.id)).toEqual(['rask', 'treg', 'sen']);
   });
 });
 
@@ -125,7 +158,7 @@ describe('tolkReiser', () => {
     expect(utenfor).toEqual([{ navn: 'Vikingskipet', sirkel: 'A', meterUtenfor: 150, antall: 2 }]);
   });
 
-  it('teller bytter, sorterer etter ankomst og finner forsinkelse, innstilling og avvik', () => {
+  it('teller bytter, sorterer etter avgang og finner forsinkelse, innstilling og avvik', () => {
     const turer = [
       { legs: [etappe(HAMAR, BRUMUNDDAL, 'B23', kl8(0), kl8(40))] },
       {
@@ -139,10 +172,10 @@ describe('tolkReiser', () => {
         ],
       },
     ];
-    const [først, sist] = tolkReiser(turer, utvalg).reiser;
-    expect(først.linjer).toEqual([{ kode: 'B21', type: 'bus' }, { kode: 'R10', type: 'rail' }]);
-    expect(først).toMatchObject({ bytter: 1, forsinkelseMin: 4, innstilt: true, avvik: ['Signalfeil'], fra: 'Hamar skysstasjon', til: 'Brumunddal sentrum' });
-    expect(sist.bytter).toBe(0);
+    const [direkte, bytte] = tolkReiser(turer, utvalg).reiser;
+    expect(bytte.linjer).toEqual([{ kode: 'B21', type: 'bus' }, { kode: 'R10', type: 'rail' }]);
+    expect(bytte).toMatchObject({ bytter: 1, forsinkelseMin: 4, innstilt: true, avvik: ['Signalfeil'], fra: 'Hamar skysstasjon', til: 'Brumunddal sentrum' });
+    expect(direkte.bytter).toBe(0);
   });
   it('tar med etappene til kartet: stopp, linje og en ID som holder seg når listen oppdateres', () => {
     const turer = [
