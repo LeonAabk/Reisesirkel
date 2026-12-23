@@ -44,7 +44,7 @@ function gyldigSirkel(x: unknown): Sirkel | null {
   return { senter: [lng, lat] as LngLat, radius: begrensRadius(s.radius) };
 }
 
-function gyldigPar(x: unknown): Sirkelpar | null {
+export function gyldigPar(x: unknown): Sirkelpar | null {
   const p = x as Sirkelpar | null;
   const A = gyldigSirkel(p?.A);
   const B = gyldigSirkel(p?.B);

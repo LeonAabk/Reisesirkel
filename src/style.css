@@ -289,6 +289,7 @@ body {
   margin-left: -2px;
 }
 
+.reiseknapper .del,
 .reiseknapper .lagre {
   color: #44403c;
   font-weight: 500;
@@ -684,6 +685,7 @@ body {
     background: #292524;
     color: #f5f5f4;
   }
+  .reiseknapper .del,
   .reiseknapper .lagre {
     color: #d6d3d1;
   }

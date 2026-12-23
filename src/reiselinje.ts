@@ -1,4 +1,4 @@
-import { Pencil, Plus, createElement, type IconNode } from 'lucide';
+import { Check, Pencil, Plus, Share2, createElement, type IconNode } from 'lucide';
 import {
   aktivReise,
   giNyttNavn,
@@ -31,6 +31,7 @@ export class Reiselinje {
     private lager: Lager,
     private sirkler: Sirkler,
     private velg: (r: LagretReise) => void,
+    private del: () => Promise<boolean>, // true når lenken ble kopiert
   ) {
     this.knapper = document.createElement('div');
     this.knapper.className = 'reiseknapper';
@@ -84,11 +85,33 @@ export class Reiselinje {
     this.tegn();
   }
 
+  private delknapp() {
+    const knapp = document.createElement('button');
+    knapp.type = 'button';
+    knapp.className = 'del';
+    const tekst = document.createElement('span');
+    tekst.setAttribute('aria-live', 'polite');
+    const sett = (node: IconNode, t: string) => {
+      tekst.textContent = t;
+      knapp.replaceChildren(ikon(node), tekst);
+    };
+    sett(Share2, 'Del');
+    let vent: number | undefined;
+    knapp.addEventListener('click', async () => {
+      if (!(await this.del())) return;
+      sett(Check, 'Kopiert');
+      window.clearTimeout(vent);
+      vent = window.setTimeout(() => sett(Share2, 'Del'), 2000);
+    });
+    return knapp;
+  }
+
   tegn() {
     if (!this.skjema.hidden) return;
     const reiser = hentLagredeReiser(this.lager);
     const aktiv = aktivReise(reiser, this.sirkler.hent('A'), this.sirkler.hent('B'));
-    this.knapper.replaceChildren();
+    // Først i raden, så den synes også når man har mange lagrede reiser.
+    this.knapper.replaceChildren(this.delknapp());
 
     for (const r of reiser) {
       const knapp = document.createElement('button');

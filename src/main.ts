@@ -14,6 +14,7 @@ import { hentReiser, type Reise } from './reiser';
 import { Avgangsliste } from './avgangsliste';
 import { Holdeplasslag } from './holdeplasslag';
 import { hentSisteSirkler, lagreSisteSirkler } from './lagring';
+import { delLenke, lagLenke, lesLenke } from './deling';
 import { Reiselinje } from './reiselinje';
 import { ramme, snudd, tilPosisjon } from './sirkel';
 import { Kartknapper } from './kartknapper';
@@ -65,11 +66,12 @@ kart.once('load', () => {
 });
 
 // Første gang: «Fra» ved Hamar stasjon og «Til» ved Volljordet og Voll, begge godt inne på skjermen.
-// Senere: der sirklene sto sist.
+// Senere: der sirklene sto sist. Åpnes siden fra en delt lenke, gjelder den.
+let fraLenke = lesLenke(location.hash);
 const husket = hentSisteSirkler(localStorage);
 const sirkler = new Sirkler(
   kart,
-  husket ?? {
+  fraLenke ?? husket ?? {
     A: { senter: [11.0786, 60.7907], radius: 300 },
     B: { senter: [11.0618, 60.8138], radius: 300 },
   },
@@ -91,7 +93,15 @@ function visBeggeSirkler(animert: boolean, rute?: Parameters<typeof samletRamme>
 kart.once('load', () => visBeggeSirkler(false));
 
 let lagreVent: number | undefined;
-sirkler.vedEndring(() => {
+sirkler.vedEndring((navn, s) => {
+  // En delt lenke overskriver ikke mottakerens egne sirkler før noe flyttes.
+  // (Vi får også beskjed når kartet lastes, uten at sirkelen er flyttet.)
+  if (fraLenke) {
+    const l = fraLenke[navn];
+    if (l.radius === s.radius && l.senter[0] === s.senter[0] && l.senter[1] === s.senter[1]) return;
+    fraLenke = null;
+    history.replaceState(null, '', location.pathname + location.search); // adressen stemmer ikke lenger
+  }
   window.clearTimeout(lagreVent);
   lagreVent = window.setTimeout(() => lagreSisteSirkler(localStorage, { A: sirkler.hent('A'), B: sirkler.hent('B') }), 400);
 });
@@ -100,7 +110,30 @@ new Reiselinje(document.getElementById('reiser')!, localStorage, sirkler, (r) =>
   sirkler.sett('A', r.A);
   sirkler.sett('B', r.B);
   visBeggeSirkler(true);
+}, delReisen);
+
+// En ny delt lenke limt inn mens siden er åpen.
+window.addEventListener('hashchange', () => {
+  const par = lesLenke(location.hash);
+  if (!par) return;
+  window.clearTimeout(lagreVent);
+  fraLenke = par;
+  sirkler.sett('A', par.A);
+  sirkler.sett('B', par.B);
+  visBeggeSirkler(true);
 });
+
+async function delReisen(): Promise<boolean> {
+  const lenke = lagLenke({ A: sirkler.hent('A'), B: sirkler.hent('B') }, location.href);
+  // Delemenyen er best på telefon. På PC er det enklere å få lenken kopiert.
+  const mobil = window.matchMedia('(pointer: coarse)').matches && !!navigator.share;
+  const svar = await delLenke(lenke, {
+    del: mobil ? (url) => navigator.share({ title: 'Reisesirkel', url }) : undefined,
+    kopier: (url) => navigator.clipboard.writeText(url),
+  });
+  if (svar === 'feilet') visMelding('Fikk ikke kopiert lenken. Prøv igjen, eller bruk en annen nettleser.');
+  return svar === 'kopiert';
+}
 
 const holdeplasslag = new Holdeplasslag(kart, sirkler, () => mørkModus.matches);
 const melding = document.getElementById('melding')!;
