@@ -354,6 +354,7 @@ body {
 @media (min-width: 720px) {
   #reiser {
     top: 16px;
+    left: 396px; /* til høyre for avgangslisten (16 + 380 px), som kan fylle hele høyden */
     right: 80px;
   }
   .reiseskjema {
