@@ -474,10 +474,11 @@ body {
 
 .avgang {
   display: grid;
-  grid-template-columns: 6.2rem 1fr auto;
+  grid-template-columns: 7.3rem 1fr auto;
   grid-template-areas:
     'tid linjer meta'
     'tid vei vei'
+    'tid gange gange'
     'avvik avvik avvik';
   column-gap: 10px;
   row-gap: 2px;
@@ -495,12 +496,6 @@ body {
 }
 
 /* Raden man har trykket på, og som vises på kartet. */
-@media (hover: hover) and (prefers-color-scheme: dark) {
-  .avgang:hover {
-    background: #231f1d;
-  }
-}
-
 .avgang[aria-pressed='true'] {
   background: #ecebe9;
   box-shadow: inset 3px 0 0 #1c1917;
@@ -512,6 +507,13 @@ body {
   }
   .avgang[aria-pressed='true']:hover {
     background: #ecebe9;
+  }
+}
+
+/* Må stå etter den lyse, ellers blir raden hvit i mørk modus. */
+@media (hover: hover) and (prefers-color-scheme: dark) {
+  .avgang:hover {
+    background: #231f1d;
   }
 }
 
@@ -590,6 +592,31 @@ body {
   color: #44403c;
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+
+.avgang .gange {
+  grid-area: gange;
+  color: #57534e;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.avganger-liste > .skille {
+  padding: 14px 0 6px;
+  color: #57534e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Avganger man neppe rekker å gå til: dempet, men fortsatt lesbare. */
+.avgang.for-sent .når,
+.avgang.for-sent .vei,
+.avgang.for-sent .meta {
+  color: #57534e;
+}
+
+.avgang.for-sent .linje {
+  background: #57534e;
 }
 
 .avgang .avviksmelding {
@@ -706,6 +733,10 @@ body {
   }
   .avganger-hode .hint,
   .avgang .klokke,
+  .avgang .gange,
+  .avgang.for-sent .når,
+  .avgang.for-sent .meta,
+  .avganger-liste > .skille,
   .avgang .bytte {
     color: #a8a29e;
   }
@@ -727,6 +758,12 @@ body {
   }
   .avgang .vei {
     color: #d6d3d1;
+  }
+  .avgang.for-sent .vei {
+    color: #a8a29e;
+  }
+  .avgang.for-sent .linje {
+    background: #a8a29e;
   }
   .avgang .avviksmelding {
     color: #fbbf24;

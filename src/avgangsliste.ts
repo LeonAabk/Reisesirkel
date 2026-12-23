@@ -1,4 +1,5 @@
 import { ArrowRight, Bus, createElement, Info, Ship, TrainFront, TriangleAlert, type IconNode } from 'lucide';
+import { delOpp, framme, gåTid, rekker, type ReiseMedGange } from './gange';
 import { forsinkelseTekst, kl, kommende, nesteAvgangTekst, når, tipsTekst, varighet, type Reise, type Tips } from './reiser';
 
 const IKON: Record<string, IconNode> = { bus: Bus, coach: Bus, rail: TrainFront, water: Ship };
@@ -16,13 +17,15 @@ function tekst(tag: string, klasse: string, innhold: string) {
   return el;
 }
 
+const storForbokstav = (t: string) => t[0].toUpperCase() + t.slice(1);
+
 export type Velger = (r: Reise | null) => void;
 
 export type Status =
   | { type: 'laster' }
   | { type: 'mangler-stopp'; hvilke: string }
   | { type: 'feil' }
-  | { type: 'reiser'; reiser: Reise[]; utenfor: Tips[]; oppdatert: Date };
+  | { type: 'reiser'; reiser: ReiseMedGange[]; utenfor: Tips[]; oppdatert: Date };
 
 /** Avgangslisten nederst på skjermen. */
 export class Avgangsliste {
@@ -87,13 +90,19 @@ export class Avgangsliste {
       return;
     }
 
-    const reiser = kommende(s.reiser, nå);
+    const { rekker: reiser, forSent } = delOpp(kommende(s.reiser, nå) as ReiseMedGange[], nå);
     const neste = nesteAvgangTekst(reiser, nå);
+    const ingen = forSent.length ? 'Ingen avganger du rekker' : 'Ingen avganger de neste 4 timene';
     this.hode.replaceChildren(
-      tekst('h2', 'tittel', neste ?? (reiser.length ? 'Avganger' : 'Ingen avganger de neste 4 timene')),
+      tekst('h2', 'tittel', neste ?? (reiser.length ? 'Avganger' : ingen)),
       tekst('p', 'hint', `Oppdatert kl. ${kl(s.oppdatert)}`),
     );
     for (const r of reiser) this.liste.append(this.rad(r, nå));
+    // Gangtiden er et anslag, så de man neppe rekker skjules ikke, men står nederst.
+    if (forSent.length) {
+      const skille = tekst('li', 'skille', 'For kort tid til å gå');
+      this.liste.append(skille, ...forSent.map((r) => this.rad(r, nå)));
+    }
 
     // Avganger fra stopp like utenfor sirklene: si fra i stedet for å skjule dem stille.
     for (const t of s.utenfor) {
@@ -103,11 +112,12 @@ export class Avgangsliste {
     }
   }
 
-  private rad(r: Reise, nå: Date) {
+  private rad(r: ReiseMedGange, nå: Date) {
+    const forSent = !rekker(r, nå);
     const li = document.createElement('li');
     const knapp = document.createElement('button');
     knapp.type = 'button';
-    knapp.className = 'avgang' + (r.innstilt ? ' innstilt' : '');
+    knapp.className = 'avgang' + (r.innstilt ? ' innstilt' : '') + (forSent ? ' for-sent' : '');
     knapp.dataset.id = r.id;
     knapp.setAttribute('aria-pressed', String(r.id === this.valgt));
     knapp.addEventListener('click', () => this.velg(this.valgt === r.id ? null : r));
@@ -115,12 +125,12 @@ export class Avgangsliste {
 
     const tid = document.createElement('span');
     tid.className = 'tid';
-    const hovedtid = r.innstilt ? kl(r.planlagtAvgang) : når(r.avgang, nå);
+    // Øverst står det man skal gjøre: når man må gå. Når bussen går, står under.
+    const hovedtid = r.innstilt ? kl(r.planlagtAvgang) : forSent ? storForbokstav(når(r.avgang, nå)) : `Gå ${når(gåTid(r), nå)}`;
     tid.append(tekst('span', 'når', hovedtid));
+    if (!r.innstilt) tid.append(tekst('span', 'klokke', `Avgang ${kl(r.avgang)}`));
     const avvikTid = forsinkelseTekst(r);
-    // Klokkeslettet under, men ikke hvis det allerede står øverst («kl. 20:00»).
-    const undertekst = avvikTid || (hovedtid.startsWith('kl.') ? '' : kl(r.avgang));
-    if (undertekst) tid.append(tekst('span', 'klokke' + (avvikTid ? ' avvik' : ''), undertekst));
+    if (avvikTid) tid.append(tekst('span', 'klokke avvik', avvikTid));
 
     const linjer = document.createElement('span');
     linjer.className = 'linjer';
@@ -140,6 +150,7 @@ export class Avgangsliste {
     if (r.bytter) meta.append(tekst('span', 'bytte', r.bytter === 1 ? '1 bytte' : `${r.bytter} bytter`));
 
     knapp.append(tid, linjer, meta, vei);
+    if (!r.innstilt) knapp.append(tekst('span', 'gange', `${r.gangFra} min gange · framme ca. ${kl(framme(r))}`));
 
     if (r.avvik.length) {
       const avvik = document.createElement('span');
@@ -153,10 +164,12 @@ export class Avgangsliste {
       [
         r.linjer.map((l) => l.kode).join(' og så '),
         r.innstilt ? `innstilt, skulle gått ${kl(r.planlagtAvgang)}` : `går ${når(r.avgang, nå)}, klokken ${kl(r.avgang)}`,
+        r.innstilt ? '' : forSent ? `du rekker den neppe, det er ca. ${r.gangFra} min gange` : `gå ${når(gåTid(r), nå)}, ca. ${r.gangFra} min gange`,
         avvikTid && !r.innstilt ? avvikTid : '',
         `fra ${r.fra} til ${r.til}`,
         varighet(r.avgang, r.ankomst),
         r.bytter ? `${r.bytter} bytte` : 'direkte',
+        r.innstilt ? '' : `framme ca. ${kl(framme(r))}`,
         'vis på kartet',
       ]
         .filter(Boolean)

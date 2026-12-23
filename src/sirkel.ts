@@ -54,6 +54,11 @@ export function gangMinutter(radius: number): number {
   return Math.max(1, Math.round((radius * OMVEI) / METER_PER_MIN));
 }
 
+/** Gangtid mellom to punkter, rundet opp så man heller er litt tidlig enn for sen. */
+export function gangtid(fra: LngLat, til: LngLat): number {
+  return Math.max(1, Math.ceil((avstand(fra, til) * OMVEI) / METER_PER_MIN));
+}
+
 export function gangTekst(radius: number): string {
   return `ca. ${gangMinutter(radius)} min gange`;
 }

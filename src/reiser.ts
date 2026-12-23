@@ -1,5 +1,6 @@
 import { DIREKTE_FELT, direkteVariabler, kobleDirekte, type EnturAnkomst, type EnturAvgang, type EnturStoppKall } from './direkte';
 import { graphql, type Henter } from './entur';
+import { medGange, gangFraSøk } from './gange';
 import { norskTekst, SØKEVINDU_MIN, stoppLyserOpp } from './felles';
 import type { LngLat } from './omrade';
 import { avstand, gangMinutter, type Sirkel } from './sirkel';
@@ -227,7 +228,8 @@ export async function hentReiser(u: Utvalg, hent: Henter = fetch) {
   const data = await graphql<EnturSvar>(REISE_SPØRRING, alleVariabler(u), hent);
   const direkte = kobleDirekte(data.avganger, data.ankomster, u);
   const { reiser, utenfor } = tolkReiser(data.trip.tripPatterns, u, new Set(direkte.map((d) => d.id)));
-  return { reiser: slåSammen(reiser, direkte), utenfor };
+  const målt = gangFraSøk(data.trip.tripPatterns);
+  return { reiser: slåSammen(reiser, direkte).map((r) => medGange(r, u, målt)), utenfor };
 }
 
 // ---------- Tekster ----------
