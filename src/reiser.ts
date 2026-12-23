@@ -1,4 +1,5 @@
 import { graphql, type Henter } from './entur';
+import { norskTekst, SØKEVINDU_MIN, stoppLyserOpp } from './felles';
 import type { LngLat } from './omrade';
 import { avstand, gangMinutter, type Sirkel } from './sirkel';
 import { dekodLinje } from './rute';
@@ -15,6 +16,7 @@ export interface Etappe {
   fra: { navn: string; punkt: LngLat };
   til: { navn: string; punkt: LngLat };
   linje: LngLat[]; // veien bussen/toget kjører
+  turId?: string; // satt når linje bare er en rett strek, og veien kan hentes hos Entur
 }
 
 export interface Reise {
@@ -75,7 +77,6 @@ export interface EnturTur {
   legs: EnturEtappe[];
 }
 
-export const SØKEVINDU_MIN = 240;
 const ANTALL = 12;
 
 // GraphQL-navn kan bare ha a–z, A–Z, 0–9 og _.
@@ -115,19 +116,10 @@ export function søkVariabler(a: Sirkel, b: Sirkel) {
   return { fra: sted(a.senter), til: sted(b.senter), antall: ANTALL, vindu: SØKEVINDU_MIN, gang: `PT${gang}M` };
 }
 
-// Et stopp er med når det er et av stoppene som lyser opp. Togstasjoner har ett hovedstopp
-// (det som lyser opp) og egne deler for tog og buss, så vi sjekker også forelderen.
-function lyserOpp(p: EnturSted, ids: Set<string>): boolean {
-  const sp = p.quay?.stopPlace;
-  return !!sp && (ids.has(sp.id) || (!!sp.parent && ids.has(sp.parent.id)));
-}
+const lyserOpp = (p: EnturSted, ids: Set<string>) => stoppLyserOpp(p.quay?.stopPlace, ids);
 
 function meterUtenfor(s: Sirkel, p: EnturSted) {
   return avstand(s.senter, [p.longitude, p.latitude]) - s.radius;
-}
-
-function norskTekst(sit: EnturEtappe['situations'][number]): string | undefined {
-  return (sit.summary.find((t) => t.language === 'no' || t.language === 'nob') ?? sit.summary[0])?.value;
 }
 
 const punkt = (p: EnturSted): LngLat => [p.longitude, p.latitude];

@@ -1,0 +1,342 @@
+{
+ "avganger": [
+  {
+   "estimatedCalls": [
+    {
+     "date": "2026-12-23",
+     "realtime": false,
+     "cancellation": false,
+     "stopPositionInPattern": 21,
+     "quay": {
+      "latitude": 60.791373,
+      "longitude": 11.080149,
+      "stopPlace": {
+       "id": "NSR:StopPlace:10559",
+       "name": "Hamar skysstasjon",
+       "parent": null
+      }
+     },
+     "forBoarding": true,
+     "aimedDepartureTime": "2026-12-23T18:30:00+01:00",
+     "expectedDepartureTime": "2026-12-23T18:30:00+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:118240",
+      "line": {
+       "publicCode": "B23",
+       "transportMode": "bus"
+      }
+     },
+     "situations": []
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": true,
+     "cancellation": false,
+     "stopPositionInPattern": 34,
+     "quay": {
+      "latitude": 60.791352,
+      "longitude": 11.080487,
+      "stopPlace": {
+       "id": "NSR:StopPlace:10559",
+       "name": "Hamar skysstasjon",
+       "parent": null
+      }
+     },
+     "forBoarding": true,
+     "aimedDepartureTime": "2026-12-23T18:45:00+01:00",
+     "expectedDepartureTime": "2026-12-23T18:48:33+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:54055",
+      "line": {
+       "publicCode": "B26",
+       "transportMode": "bus"
+      }
+     },
+     "situations": []
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": false,
+     "cancellation": false,
+     "stopPositionInPattern": 5,
+     "quay": {
+      "latitude": 60.791394,
+      "longitude": 11.079806,
+      "stopPlace": {
+       "id": "NSR:StopPlace:10559",
+       "name": "Hamar skysstasjon",
+       "parent": null
+      }
+     },
+     "forBoarding": true,
+     "aimedDepartureTime": "2026-12-23T18:53:00+01:00",
+     "expectedDepartureTime": "2026-12-23T18:53:00+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:117989",
+      "line": {
+       "publicCode": "100",
+       "transportMode": "bus"
+      }
+     },
+     "situations": []
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": false,
+     "cancellation": false,
+     "stopPositionInPattern": 21,
+     "quay": {
+      "latitude": 60.791373,
+      "longitude": 11.080149,
+      "stopPlace": {
+       "id": "NSR:StopPlace:10559",
+       "name": "Hamar skysstasjon",
+       "parent": null
+      }
+     },
+     "forBoarding": true,
+     "aimedDepartureTime": "2026-12-23T19:00:00+01:00",
+     "expectedDepartureTime": "2026-12-23T19:00:00+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:118241",
+      "line": {
+       "publicCode": "B23",
+       "transportMode": "bus"
+      }
+     },
+     "situations": []
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": false,
+     "cancellation": false,
+     "stopPositionInPattern": 33,
+     "quay": {
+      "latitude": 60.791494,
+      "longitude": 11.080632,
+      "stopPlace": {
+       "id": "NSR:StopPlace:10559",
+       "name": "Hamar skysstasjon",
+       "parent": null
+      }
+     },
+     "forBoarding": true,
+     "aimedDepartureTime": "2026-12-23T19:05:00+01:00",
+     "expectedDepartureTime": "2026-12-23T19:05:00+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:118318",
+      "line": {
+       "publicCode": "B23",
+       "transportMode": "bus"
+      }
+     },
+     "situations": []
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": true,
+     "cancellation": false,
+     "stopPositionInPattern": 0,
+     "quay": {
+      "latitude": 60.791412,
+      "longitude": 11.079457,
+      "stopPlace": {
+       "id": "NSR:StopPlace:10559",
+       "name": "Hamar skysstasjon",
+       "parent": null
+      }
+     },
+     "forBoarding": true,
+     "aimedDepartureTime": "2026-12-23T18:22:00+01:00",
+     "expectedDepartureTime": "2026-12-23T18:22:00+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:117811",
+      "line": {
+       "publicCode": "B21",
+       "transportMode": "bus"
+      }
+     },
+     "situations": []
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": true,
+     "cancellation": false,
+     "stopPositionInPattern": 15,
+     "quay": {
+      "latitude": 60.791352,
+      "longitude": 11.080487,
+      "stopPlace": {
+       "id": "NSR:StopPlace:10559",
+       "name": "Hamar skysstasjon",
+       "parent": null
+      }
+     },
+     "forBoarding": true,
+     "aimedDepartureTime": "2026-12-23T18:22:00+01:00",
+     "expectedDepartureTime": "2026-12-23T18:22:43+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:117710",
+      "line": {
+       "publicCode": "B21",
+       "transportMode": "bus"
+      }
+     },
+     "situations": []
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": false,
+     "cancellation": false,
+     "stopPositionInPattern": 12,
+     "quay": {
+      "latitude": 60.791494,
+      "longitude": 11.080632,
+      "stopPlace": {
+       "id": "NSR:StopPlace:10559",
+       "name": "Hamar skysstasjon",
+       "parent": null
+      }
+     },
+     "forBoarding": true,
+     "aimedDepartureTime": "2026-12-23T18:31:00+01:00",
+     "expectedDepartureTime": "2026-12-23T18:31:00+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:80408",
+      "line": {
+       "publicCode": "B25",
+       "transportMode": "bus"
+      }
+     },
+     "situations": []
+    }
+   ]
+  }
+ ],
+ "ankomster": [
+  {
+   "estimatedCalls": [
+    {
+     "date": "2026-12-23",
+     "realtime": false,
+     "cancellation": false,
+     "stopPositionInPattern": 7,
+     "quay": {
+      "latitude": 60.883048,
+      "longitude": 10.941568,
+      "stopPlace": {
+       "id": "NSR:StopPlace:9679",
+       "name": "Brumunddal sentrum",
+       "parent": null
+      }
+     },
+     "forAlighting": true,
+     "expectedArrivalTime": "2026-12-23T18:33:00+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:118318"
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": false,
+     "cancellation": false,
+     "stopPositionInPattern": 46,
+     "quay": {
+      "latitude": 60.883336,
+      "longitude": 10.94106,
+      "stopPlace": {
+       "id": "NSR:StopPlace:9679",
+       "name": "Brumunddal sentrum",
+       "parent": null
+      }
+     },
+     "forAlighting": true,
+     "expectedArrivalTime": "2026-12-23T18:58:00+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:118240"
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": true,
+     "cancellation": false,
+     "stopPositionInPattern": 57,
+     "quay": {
+      "latitude": 60.883048,
+      "longitude": 10.941568,
+      "stopPlace": {
+       "id": "NSR:StopPlace:9679",
+       "name": "Brumunddal sentrum",
+       "parent": null
+      }
+     },
+     "forAlighting": true,
+     "expectedArrivalTime": "2026-12-23T19:15:33+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:54055"
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": false,
+     "cancellation": false,
+     "stopPositionInPattern": 10,
+     "quay": {
+      "latitude": 60.883336,
+      "longitude": 10.94106,
+      "stopPlace": {
+       "id": "NSR:StopPlace:9679",
+       "name": "Brumunddal sentrum",
+       "parent": null
+      }
+     },
+     "forAlighting": true,
+     "expectedArrivalTime": "2026-12-23T19:16:00+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:117989"
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": false,
+     "cancellation": false,
+     "stopPositionInPattern": 46,
+     "quay": {
+      "latitude": 60.883336,
+      "longitude": 10.94106,
+      "stopPlace": {
+       "id": "NSR:StopPlace:9679",
+       "name": "Brumunddal sentrum",
+       "parent": null
+      }
+     },
+     "forAlighting": true,
+     "expectedArrivalTime": "2026-12-23T19:28:00+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:118241"
+     }
+    },
+    {
+     "date": "2026-12-23",
+     "realtime": true,
+     "cancellation": false,
+     "stopPositionInPattern": 46,
+     "quay": {
+      "latitude": 60.883336,
+      "longitude": 10.94106,
+      "stopPlace": {
+       "id": "NSR:StopPlace:9679",
+       "name": "Brumunddal sentrum",
+       "parent": null
+      }
+     },
+     "forAlighting": true,
+     "expectedArrivalTime": "2026-12-23T18:28:22+01:00",
+     "serviceJourney": {
+      "id": "INN:ServiceJourney:118239"
+     }
+    }
+   ]
+  }
+ ]
+}
